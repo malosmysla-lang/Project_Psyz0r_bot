@@ -1,5 +1,6 @@
 import importlib.util,sys,types,unittest
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'server/minqlx-plugins'))
 class PresenceTests(unittest.TestCase):
     def setUp(self):
         self.commands=[];self.people=[];self.port='27961';self.map='bloodrun';self.strings={}

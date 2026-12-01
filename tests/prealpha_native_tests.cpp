@@ -5,6 +5,8 @@
 #include <cmath>
 #include <stdexcept>
 #include <iostream>
+#include <array>
+#include <vector>
 // A small ABI-independent world. Retail ABI is separately fingerprinted on Linux.
 enum {STAT_HEALTH,STAT_HOLDABLE_ITEM,STAT_RUNE,STAT_WEAPONS,STAT_ARMOR};
 struct usercmd_t {int serverTime,buttons,angles[3];unsigned char weapon;signed char forwardmove,rightmove,upmove;};
@@ -41,11 +43,17 @@ static cvar_t *Cvar_FindVar(const char *name){
 #include "../adapter/native/psyz_prealpha.h"
 static void check(bool v,const char *message){if(!v)throw std::runtime_error(message);}
 static unsigned char pushed[64];
-static void pop(int){}
-static void push(int,void *p){memcpy(pushed,p,64);}
+static int pop_calls,push_calls;
+static bool stacked_goals;
+static std::vector<std::array<unsigned char,64>> goal_stack;
+static void pop(int){pop_calls++;if(stacked_goals && !goal_stack.empty())goal_stack.pop_back();}
+static void push(int,void *p){push_calls++;memcpy(pushed,p,64);if(stacked_goals){std::array<unsigned char,64> entry;memcpy(entry.data(),p,64);goal_stack.push_back(entry);}}
 static int registry_ready;static unsigned char late_goal[64];
 static int top_valid;static unsigned char top_goal[64];
-static int get_top(int,void *out){if(top_valid)memcpy(out,top_goal,64);return top_valid;}
+static int get_top(int,void *out){
+ if(stacked_goals){if(goal_stack.empty())return 0;memcpy(out,goal_stack.back().data(),64);return 1;}
+ if(top_valid)memcpy(out,top_goal,64);return top_valid;
+}
 static int get_item(int cursor,const char *name,void *out){
  if(registry_ready && cursor<0 && !strcmp(name,"Heavy Armor")){memcpy(out,late_goal,64);return 1;}
  return -1;
@@ -57,6 +65,8 @@ static void reset(){
  v2var.integer=v2lab.integer=v2mask.integer=v2probe.integer=0;
  v2strafe.integer=top_valid=0;
  v2spin.integer=v2spinprobe.integer=0;
+ pop_calls=push_calls=0;
+ stacked_goals=false;goal_stack.clear();
  openingvar.integer=0;phasevar.string="PRE_GAME";portvar.integer=27961;
  registry_ready=0;combatvar.integer=0;aimvar.integer=0;preparevar.integer=0;timervar.integer=0;
  world[0].client=&client;world[0].inuse=1;world[0].health=100;world[0].r.svFlags=8;
@@ -75,6 +85,125 @@ static void target_jump(){
  psyz_last_move_time=19975;client.ps.origin[2]=128;client.ps.weapon=5;
  world[200].inuse=1;world[200].s.number=200;world[200].r.contents=1;world[200].item=&red;
  world[201].inuse=1;world[201].s.number=201;world[201].r.contents=1;world[201].item=&mega;
+}
+static void v2_route_world(){
+ reset();enabled.integer=0;v2var.integer=1;
+ world[0].health=125;client.ps.stats[STAT_ARMOR]=100;
+ client.ps.stats[STAT_WEAPONS]=(1<<5)|(1<<6);client.ps.ammo[5]=20;client.ps.ammo[6]=100;client.ps.weapon=5;
+ world[201].inuse=1;world[201].item=&red;world[201].s.number=201;world[201].r.contents=1;
+ const auto &r=psyz_v2_red_presets[0];
+ memcpy(world[201].r.currentOrigin,r.flight[r.count-1].p,12);
+ goal(psyz_goal_cache[201],201,10,world[201].r.currentOrigin);psyz_goal_known[201]=1;
+ memcpy(client.ps.origin,r.runup,12);
+}
+static void v2_f01c_regressions(){
+ unsigned char state[0x1970]{},out[64]{};
+ // New route acquisition must yield to both a current attack and recent
+ // confirmed combat, even with ample stack and an accepted nearby preset.
+ for(int recent=0;recent<2;recent++){
+  v2_route_world();v2mask.integer=1;auto &s=psyz_v2[0];
+  client.pers.cmd.buttons=recent?0:1;s.combat_until=recent?20700:0;
+  client.pers.cmd.forwardmove=47;client.pers.cmd.rightmove=13;
+  Psyz_V2Goal(state,out,&world[0]);Psyz_V2Move(&world[0]);
+  check(s.jump<0 && client.pers.cmd.buttons==(recent?0:1) && client.pers.cmd.forwardmove==47 && client.pers.cmd.rightmove==13,"New Red RJ cannot interrupt current or recent combat");
+  client.pers.cmd.buttons=0;s.combat_until=0;Psyz_V2Goal(state,out,&world[0]);
+  check(s.jump==0,"Accepted Red preset can start after combat ends");
+ }
+ // Damage during approach, weapon preparation and runup must release the route
+ // before it overwrites the stock defensive movement. Flight may self-damage.
+ for(int phase=0;phase<3;phase++){
+  v2_route_world();auto &s=psyz_v2[0];s.target=201;s.jump=0;s.jump_phase=phase;s.jump_since=20000;
+  s.last_time=19975;s.health=125;s.armor=100;s.red_lock_until=32000;
+  client.ps.origin[0]+=60;world[0].health=105;client.pers.cmd.forwardmove=47;client.pers.cmd.rightmove=13;
+  Psyz_V2Move(&world[0]);
+  check(s.damage_at==20000 && s.jump<0 && s.target<0 && !s.red_lock_until,"Preflight incoming damage cancels every approach phase");
+  check(s.jump_banned[0]==28000 && s.cooldown==20500,"Failed route bans that preset and has a bounded short retry");
+  check(client.pers.cmd.forwardmove==47 && client.pers.cmd.rightmove==13,"Damage cancellation preserves stock defensive movement");
+ }
+ v2_route_world();auto &flight=psyz_v2[0];flight.target=201;flight.jump=0;flight.jump_phase=3;
+ flight.jump_since=19900;flight.launch_at=19950;flight.shot_at=19975;flight.last_time=19975;flight.health=125;flight.armor=100;
+ world[0].health=95;client.ps.stats[STAT_ARMOR]=85;client.ps.groundEntityNum=1023;
+ Psyz_V2Move(&world[0]);
+ check(flight.jump==0 && !flight.damage_at && !flight.combat_until,"Rocket flight self-damage does not invent incoming pressure or abort flight");
+ v2_route_world();auto &approach=psyz_v2[0];approach.target=201;approach.jump=0;approach.jump_phase=0;approach.jump_since=20000;
+ approach.bot_state=state;client.ps.origin[0]+=60;client.pers.cmd.buttons=1;client.pers.cmd.forwardmove=47;client.pers.cmd.rightmove=13;
+ Psyz_V2Move(&world[0]);
+ check(approach.jump==0 && client.pers.cmd.forwardmove==47 && client.pers.cmd.rightmove==13,"Stock attack alone cannot steal an accepted runup or start competing movement");
+ // Maintain only the accepted route; never pop an empty stack or churn an
+ // identical top. A nearby-goal diversion must be replaced with its runup.
+ top_valid=0;pop_calls=push_calls=0;
+ Psyz_V2MaintainGoal(&approach,psyz_v2_red_presets[0].runup,psyz_v2_red_presets[0].area);
+ check(pop_calls==0 && push_calls==1,"Accepted route can restore an empty goal stack without underflow");
+ memcpy(top_goal,pushed,64);top_valid=1;Psyz_V2MaintainGoal(&approach,psyz_v2_red_presets[0].runup,psyz_v2_red_presets[0].area);
+ check(pop_calls==0 && push_calls==1,"Unchanged route goal does not churn the botlib stack");
+ goal(top_goal,202,10,world[202].r.currentOrigin);Psyz_V2MaintainGoal(&approach,psyz_v2_red_presets[0].runup,psyz_v2_red_presets[0].area);
+ check(pop_calls==1 && push_calls==2,"Nearby goal cannot displace the accepted Red runup");
+ float goal_deadline=123;memcpy(state+0x179c,&goal_deadline,4);
+ goal(top_goal,202,10,world[202].r.currentOrigin);pop_calls=0;
+ Psyz_V2ReleaseRouteGoal(&approach);memcpy(&goal_deadline,state+0x179c,4);
+ check(!goal_deadline && pop_calls==0,"Route release expires LTG without popping an unrelated nearby goal");
+ goal(top_goal,201,10,world[201].r.currentOrigin);Psyz_V2ReleaseRouteGoal(&approach);
+ check(pop_calls==1,"Route release removes only its own accepted item goal");
+ // Model the real botlib stack: an LTG remains below temporary NBG pushes.
+ // Repeated detours must not grow [unrelated, acceptedRed] into duplicates.
+ v2_route_world();auto &owned=psyz_v2[0];owned.target=201;owned.bot_state=state;stacked_goals=true;
+ unsigned char unrelated[64],accepted[64],nearby[64];
+ goal(unrelated,300,10,world[300].r.currentOrigin);push(0,unrelated);
+ memcpy(accepted,psyz_goal_cache[201],64);Psyz_V2PointGoal(accepted,psyz_v2_red_presets[0].runup,psyz_v2_red_presets[0].area);push(0,accepted);
+ goal(nearby,202,10,world[202].r.currentOrigin);
+ for(int detour=0;detour<8;detour++){
+  push(0,nearby);Psyz_V2MaintainGoal(&owned,psyz_v2_red_presets[0].runup,psyz_v2_red_presets[0].area);
+  check(goal_stack.size()==2 && !memcmp(goal_stack.back().data(),accepted,64),"Removing repeated NBG detours reuses the accepted Red below without duplicate goals");
+ }
+ Psyz_V2ReleaseRouteGoal(&owned);
+ check(goal_stack.size()==1 && !memcmp(goal_stack.back().data(),unrelated,64),"Route release leaves no stale duplicate Red and preserves an unrelated lower goal");
+ goal_stack.clear();push(0,nearby);Psyz_V2MaintainGoal(&owned,psyz_v2_red_presets[0].runup,psyz_v2_red_presets[0].area);
+ check(goal_stack.size()==1 && !memcmp(goal_stack.back().data(),accepted,64),"Removing a sole NBG restores exactly one accepted route goal");
+ // A preference lock is finite and yields immediately to danger, low stack,
+ // unavailable resources and the failed-target ban.
+ for(int reason=0;reason<5;reason++){
+  v2_route_world();auto &s=psyz_v2[0];s.target=201;s.since=s.progress_at=20000;s.red_lock_until=32000;
+  s.best_distance=Psyz_Distance(client.ps.origin,world[201].r.currentOrigin);
+  world[200].inuse=1;world[200].item=&mega;world[200].s.number=200;world[200].r.contents=1;
+  memcpy(world[200].r.currentOrigin,client.ps.origin,12);goal(psyz_goal_cache[200],200,10,world[200].r.currentOrigin);psyz_goal_known[200]=1;
+  if(reason==0){Psyz_V2Goal(state,out,&world[0]);check(s.target==201,"Valid Red lock survives a tempting nearby Mega");client.pers.cmd.serverTime=32000;}
+  if(reason==1)world[0].health=50;
+  if(reason==2)s.damage_at=20000;
+  if(reason==3){world[201].r.contents=0;world[201].nextthink=60000;}
+  if(reason==4)s.banned[201]=24000;
+  Psyz_V2Goal(state,out,&world[0]);
+  check(s.target==200 && !s.red_lock_until,"Expired or unsafe Red lock yields to reachable recovery resources");
+ }
+ v2_route_world();auto &stalled=psyz_v2[0];stalled.target=201;stalled.since=stalled.progress_at=20000;
+ stalled.best_distance=Psyz_Distance(client.ps.origin,world[201].r.currentOrigin);stalled.red_lock_until=32000;
+ client.pers.cmd.serverTime=24501;Psyz_V2Goal(state,out,&world[0]);
+ check(stalled.target<0 && !stalled.red_lock_until && stalled.banned[201]==32501 && psyz_v2_reject_goal,"Stalled normal approach releases ownership and rejects the failed stock goal");
+ v2_route_world();v2mask.integer=1;auto &retry=psyz_v2[0];retry.target=201;retry.jump=0;
+ Psyz_V2JumpEnd(&world[0],&retry,20000,"regression_failure");
+ check(Psyz_V2NearestJump(&world[0],&retry,27999)<0 && Psyz_V2NearestJump(&world[0],&retry,28000)==0,"Failed preset can retry exactly after its eight-second ban");
+ retry.target=201;retry.jump=0;retry.picked_at=28000;Psyz_V2JumpEnd(&world[0],&retry,28000,"target_pickup");
+ check(Psyz_V2NearestJump(&world[0],&retry,34999)<0 && Psyz_V2NearestJump(&world[0],&retry,35000)==0,"Successful pickup keeps its seven-second cooldown without banning the preset");
+ // Exercise TP through V2Move, which updates last_time before dispatch. The
+ // controller must retain its own previous timestamp and scale actual dt.
+ v2_route_world();auto &tp=psyz_v2[0];tp.target=201;tp.tp_active=1;tp.tp_since=20000;tp.tp_move_at=19975;
+ tp.last_time=19975;tp.health=125;tp.armor=100;memcpy(client.ps.origin,psyz_v2_tp_points[0].p,12);client.ps.origin[0]-=100;
+ memcpy(tp.last_pos,client.ps.origin,12);client.ps.viewangles[1]=90;
+ for(int step: {25,100,10,0}){
+  if(step!=25)client.pers.cmd.serverTime+=step;
+  float previous=client.ps.viewangles[1];Psyz_V2Move(&world[0]);
+  float yaw=client.pers.cmd.angles[1]*360.f/65536.f;
+  check(fabsf(fabsf(Psyz_Angle(yaw-previous))-240.f*step/1000.f)<.012f,"TP view rate follows real frame elapsed time through V2Move");
+  client.ps.viewangles[1]=yaw;
+ }
+ client.pers.cmd.serverTime=22001;Psyz_V2Move(&world[0]);
+ check(!tp.tp_active && tp.target<0 && !tp.red_lock_until && tp.banned[201]==26001,"Two seconds without TP progress releases route and bans the failed target briefly");
+ v2_route_world();auto &progress=psyz_v2[0];progress.target=201;progress.tp_active=1;progress.tp_since=20000;
+ memcpy(client.ps.origin,psyz_v2_tp_points[0].p,12);client.ps.origin[0]-=100;
+ Psyz_V2TPMove(&world[0],&progress,20000);client.ps.origin[0]+=10;
+ Psyz_V2TPMove(&world[0],&progress,21900);Psyz_V2TPMove(&world[0],&progress,22001);
+ check(progress.tp_active && progress.tp_progress_at==21900,"Measured waypoint progress renews the short TP watchdog");
+ progress.tp_picked=22001;Psyz_V2TPMove(&world[0],&progress,22001);
+ check(!progress.tp_active && progress.target<0 && !progress.banned[201],"Confirmed TP pickup releases route without a failure ban");
 }
 int main(){try{
  target_jump();Psyz_PreAlphaMove(&world[0]);
@@ -397,5 +526,6 @@ int main(){try{
  client.ps.groundEntityNum=1023;client.pers.cmd.serverTime+=25;Psyz_V2TPMove(&world[0],&tp,client.pers.cmd.serverTime);
  check(client.pers.cmd.upmove==0,"TP normal jump releases upmove in flight");
  Psyz_V2TPMove(&world[0],&tp,tp.tp_since+16001);check(!tp.tp_active,"TP route has a finite control budget");
+ v2_f01c_regressions();
  std::cout<<"Native prealpha and V2 contextual scenarios passed\n";return 0;
  }catch(const std::exception &e){std::cerr<<e.what()<<'\n';return 1;}}

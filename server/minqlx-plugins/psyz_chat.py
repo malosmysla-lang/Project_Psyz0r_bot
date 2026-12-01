@@ -9,6 +9,7 @@ import re
 import time
 
 import minqlx
+from psyz_transport_ports import is_training_port
 
 
 BOT_NAMES = {"psyz0r", "psyz0r_bot", "pzyz0r-bot", "pzyz0r_bot"}
@@ -224,7 +225,7 @@ class psyz_chat(minqlx.Plugin):
             return False
         try:
             # Test-only lifecycle guard. Autofill would immediately undo leaving.
-            if (self.get_cvar("net_port") != "27961" or
+            if (not is_training_port(self.get_cvar("net_port")) or
                     self.get_cvar("qlx_psyzForfeitEnabled") != "1" or
                     self.get_cvar("bot_minplayers") != "0" or
                     self.game.state != "in_progress"):
@@ -341,7 +342,7 @@ class psyz_chat(minqlx.Plugin):
         console_player = player is None or isinstance(player, getattr(minqlx, "RconDummyPlayer", ()))
         if not console_player or str(channel) != "console" or len(msg) != 3:
             return
-        if self.get_cvar("net_port") != "27961":
+        if not is_training_port(self.get_cvar("net_port")):
             return
         try:
             client, damage = int(msg[1]), int(msg[2])

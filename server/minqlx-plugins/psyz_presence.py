@@ -1,6 +1,7 @@
 """Keep one practice bot on each test ZTN load; never manage the primary server."""
 import re
 import minqlx
+from psyz_transport_ports import is_training_port
 
 class psyz_presence(minqlx.Plugin):
     def __init__(self):
@@ -16,7 +17,7 @@ class psyz_presence(minqlx.Plugin):
     @minqlx.delay(4)
     def ensure(self,generation):
         try:
-            if generation!=self.generation or self.get_cvar('net_port')!='27961':return
+            if generation!=self.generation or not is_training_port(self.get_cvar('net_port')):return
             if self.game.map.lower() not in ('bloodrun','ztn3tourney1'):return
             # Replace only the two minqlx loading-screen branding lines on test.
             # Preserve all third-party copyright/license notices in source/docs.
@@ -34,5 +35,5 @@ class psyz_presence(minqlx.Plugin):
     def brand_status(self,player,msg,channel):
         """Console-only evidence of the two loading-screen lines on test 27961."""
         console_player=player is None or isinstance(player,getattr(minqlx,'RconDummyPlayer',()))
-        if not console_player or str(channel)!='console' or self.get_cvar('net_port')!='27961':return
+        if not console_player or str(channel)!='console' or not is_training_port(self.get_cvar('net_port')):return
         minqlx.console_print('PSYZ_BRAND 678=^4ProQ^7room Server ^4Bot 679=^7Blood Run / ZTN | Training Duel | test 27961')

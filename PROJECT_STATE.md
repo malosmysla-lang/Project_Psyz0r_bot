@@ -1,4 +1,33 @@
-# Current runtime - V2.0.0-red_rj_instruction / F01-B-r1 / 19.11.2026
+# Current runtime — F01C-test-20261201 / BIG HvB28031
+
+Installed 01.12.2026 at 12:26 UTC on `152.228.120.208:28031`. Native SHA:
+`67abd5f54ba0b64409cb3f364c0823dc99b836a926c7925a422d1f4781784a6f`.
+Mapped ELF, exact fresh F01-C build marker, native install/command execution,
+one Psyz0r, unchanged runtime flags and an external A2S reply are verified.
+Only `pracc-psyz@28031.service` restarted; 23 other engines, private/home
+configuration and the live database are preserved. Fresh rollback backup and
+SQLite integrity check exist; no DB rollback was performed.
+
+Scope: existing F01-C movement/Red goal ownership, bounded retry/recovery,
+incoming-damage handling before takeoff, actual-time TP view turning and correct
+goal-stack cleanup. Training/LAB separation and strongest stock baseline remain.
+MSVC CTest 19/19 and eight Linux groups passed. Full machine-readable validation,
+backup and build identity: [receipt](docs/training/F01C_RELEASE_20261201.json).
+
+**Pending:** three real owner duels, timestamped feedback, micro fixes and
+targeted rechecks. This is a test candidate; accepted 2.0, general RJ reliability,
+plasma jump, hearing/projectile sensors, AIM/CONTROL/new FF and Elo are not claimed.
+Existing home version labels were preserved; use native SHA and exact build
+marker to attribute this candidate. No trained model is connected.
+
+Working tree: Psyz0r-pracc-bot-v2, common Git history from b706081. Older roots,
+unique source material and demos remain preserved until checked consolidation.
+Read [owner-test protocol](docs/F01C_OWNER_TEST_20261201_RU.md) and
+[consolidated experience](docs/PROJECT_CONSOLIDATION_20261201_RU.md).
+The FIN BOT27961/27962 services were retired during the separate migration;
+the following records describe their historical dates, not current endpoints.
+
+# Historical runtime - V2.0.0-red_rj_instruction / F01-B-r1 / 19.11.2026
 
 Training 78.17.47.29:27961 uses native SHA
 4aaa449ade70b6b245c5f58de2adebef1678410307afc9a329aa1e40b8f378ac.

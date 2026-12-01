@@ -1,11 +1,12 @@
 /* Retail bridge: independently enabled, test ports only, no global/shared target. */
+#include "psyz_transport_ports.h"
 #include "psyz_finish087_policy.h"
 typedef struct {int target,time,health,armor,weapon,angles[2],revenge_until,logged;float distance;
     int pending_weapon,pending_until,pending_ack,pending_target,last_contact_time;} PsyzFinish087State;
 static PsyzFinish087State psyz_finish087[64];
 static int Psyz_Finish087Enabled(void){
     cvar_t *p=Cvar_FindVar("net_port"),*t=Cvar_FindVar("qlx_psyzTestInstance"),*e=Cvar_FindVar("qlx_psyzFinish087");
-    return p && (p->integer==27961 || p->integer==27962) && t && t->integer==1 && e && e->integer==1;
+    return p && (Psyz_TrainingPort(p->integer) || Psyz_LabPort(p->integer)) && t && t->integer==1 && e && e->integer==1;
 }
 static void Psyz_Finish087Reset(void){memset(psyz_finish087,0,sizeof(psyz_finish087));}
 static int Psyz_FinishV2Enabled(void){cvar_t *v=Cvar_FindVar("qlx_psyzV2");return Psyz_Finish087Enabled() && v && v->integer==1;}

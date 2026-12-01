@@ -1,0 +1,103 @@
+{
+  "stage": "F01-C",
+  "build_label": "F01C-test-20261201",
+  "release_2_0_accepted": false,
+  "status": "deployed_verified",
+  "deployed_utc": "2026-12-01T12:26:22.942304+00:00",
+  "source_base_commit": "b7060817b6b07cda4e5e0a8eb1ecb42653ae3fd4",
+  "host": "152.228.120.208",
+  "port": 28031,
+  "native_sha256": "67abd5f54ba0b64409cb3f364c0823dc99b836a926c7925a422d1f4781784a6f",
+  "previous_native_sha256": "0442a778bc41ecdb7a5621f89d27e63be7dc6661388fc79a830cd28b48fdd1cf",
+  "source_sha256": "60c872e46e4c36b70fa8215c53b7ad213a00f4e6ce96a99db0bf51974f19a26e",
+  "test_sha256": "ca30a014650c8c888cc709b7d017a9dff5daf1a0d03934f3581dc6dc0dd9daf2",
+  "control_overlay_sha256": "746e4e6825f5485a7f7e96484a30dbae4862dff108bcedfb446ac16c060894f0",
+  "compiler_image_id": "sha256:aa6028a86c485a6344a38285424a9581a270d7737ccbaa8e59ed23d6890e0e40",
+  "validation": {
+    "ctest_passed": 19,
+    "ctest_total": 19,
+    "python_total": 183,
+    "python_passed": 183,
+    "python_skipped": 0,
+    "linux_groups": [
+      "finish087_tests",
+      "finish087_bridge_tests",
+      "prealpha_native_tests",
+      "nav_recovery_tests",
+      "lg_style_tests",
+      "combo_policy_tests",
+      "item_arrival_tests",
+      "hook_pool_reload_test"
+    ],
+    "role_guard_matrix": {
+      "compiled_guard_decision_comparisons": 3605184,
+      "actual_source_guards": 6,
+      "missing_cvar_cases": true,
+      "passed": true
+    },
+    "operator_roster_self_tests_passed": 12,
+    "python310_syntax": true,
+    "native_mapped_sha_verified": true,
+    "fresh_install_marker": true,
+    "fresh_command_audit_marker": true,
+    "fresh_build_label": "F01C-test-20261201",
+    "external_game_query": {
+      "a2s_info_received": true,
+      "host": "152.228.120.208",
+      "port": 28031,
+      "map": "bloodrun",
+      "players": 1,
+      "bots": 1,
+      "maximum_clients": 3,
+      "password_required": true
+    }
+  },
+  "runtime_flags": {
+    "bot_minplayers": 0,
+    "qlx_psyzControlMode": 3,
+    "qlx_psyzFinish087": 1,
+    "qlx_psyzForfeitEnabled": 1,
+    "qlx_psyzMovementProbe": 0,
+    "qlx_psyzMovementReplay": 0,
+    "qlx_psyzPreAlpha": 0,
+    "qlx_psyzTestInstance": 1,
+    "qlx_psyzV2": 1,
+    "qlx_psyzV2CombatProbe": 0,
+    "qlx_psyzV2JumpMask": 31,
+    "qlx_psyzV2JumpProbe": 0,
+    "qlx_psyzV2Lab": 0,
+    "qlx_psyzV2MoveProbe": 0,
+    "qlx_psyzV2Spin": 1,
+    "qlx_psyzV2SpinProbe": 0,
+    "qlx_psyzV2Strafe": 1
+  },
+  "deployment": {
+    "unit": "pracc-psyz@28031.service",
+    "release": "/opt/pracc-psyz/releases/F01C-20261201T122545420810Z-67abd5f54ba0-hvb28031",
+    "backup": "/root/pracc-f01c-28031-20261201T122545420810Z-67abd5f54ba0",
+    "restarted_units": [
+      "pracc-psyz@28031.service"
+    ],
+    "other_engine_processes_unchanged": 23,
+    "other_engines_unchanged": true,
+    "home_configurations_unchanged": true,
+    "database_inode_preserved": true,
+    "database_backup_quick_check": true,
+    "database_restored": false
+  },
+  "acceptance": {
+    "owner_duels_target": 3,
+    "owner_duels_reviewed": 0,
+    "owner_duel_acceptance": "pending",
+    "trained_model_connected": false,
+    "plasma_jump_accepted": false,
+    "next": "three owner duels, timestamped feedback, small fixes and targeted rechecks"
+  },
+  "limitations": [
+    "Unit startup and controlled regression tests do not establish human-duel success.",
+    "Flight health loss does not distinguish self-damage from enemy damage; resource/time bounds remain.",
+    "Existing home configuration was preserved; attribute new games using native SHA and exact build marker.",
+    "Advanced hearing, incoming-projectile sensors, AIM/CONTROL/new FF and Elo are not completed by F01-C."
+  ],
+  "private_values_exported": false
+}

@@ -1,3 +1,24 @@
+# 2026-12-01 — F01-C owner-test candidate on BIG HvB28031
+
+Finish bounded Red-route ownership and recovery from the preserved F01-C work.
+Sample incoming damage during approach, preserve flight self-damage, use actual
+TP turn elapsed time, release stale route goals and prevent NBG stack duplication.
+New RJ acquisition keeps the combat guard. Retain the accepted training/LAB port
+partition after migration, stock bot lifecycle and existing successful 360.
+
+Full MSVC CTest 19/19 and eight Linux groups pass, with the compiled transport
+role matrix (3,605,184 comparisons). Python and operator checks are recorded in
+the [release receipt](docs/training/F01C_RELEASE_20261201.json).
+Deploy only empty-human BIG28031 with a fresh private backup; native SHA
+67abd5f54ba0b64409cb3f364c0823dc99b836a926c7925a422d1f4781784a6f is mapped,
+fresh F01-C/install/command markers confirmed, external A2S responds. Preserve
+all 23 other game processes, home configurations and the live database.
+
+[Owner test](docs/F01C_OWNER_TEST_20261201_RU.md): three real duels, timestamped
+feedback, small fixes and targeted rechecks. Version 2.0, advanced sensors,
+AIM/CONTROL/new FF and Elo remain unaccepted. Consolidate the source history,
+corpus limits and sixteen situations in [one report](docs/PROJECT_CONSOLIDATION_20261201_RU.md).
+
 # 2026-11-19 - deploy V2 F01-B-r1 to training 27961
 
 Use the latest owner duel (RA1 vs12, LG/SG zero shots) to correct goal control,

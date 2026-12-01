@@ -5,6 +5,8 @@ import types
 import unittest
 from unittest.mock import patch
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "server/minqlx-plugins"))
+
 
 class Plugin:
     def add_hook(self, *args, **kwargs): pass

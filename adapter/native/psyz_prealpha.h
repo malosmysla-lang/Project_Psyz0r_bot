@@ -1,6 +1,7 @@
 /* Experimental Blood Run prealpha. Uses valid goals produced by stock QL. */
 #include <math.h>
 #include <ctype.h>
+#include "psyz_transport_ports.h"
 static int Psyz_IsOurBot(const gentity_t *ent){
     if(!ent || !ent->inuse || !ent->client || !(ent->r.svFlags&8))return 0;
     char name[40];int n=0;
@@ -177,7 +178,7 @@ static float Psyz_StrafeViewYaw(float velocity_heading,int beat,float speed,int 
 static int Psyz_PreAlphaEnabled(void) {
     cvar_t *v=Cvar_FindVar("qlx_psyzPreAlpha");cvar_t *m=Cvar_FindVar("mapname");
     cvar_t *test=Cvar_FindVar("qlx_psyzTestInstance"),*port=Cvar_FindVar("net_port");
-    return test && test->integer==1 && port && port->integer==27961 && v && v->integer==1 && m && !strcmp(m->string,"bloodrun");
+    return test && test->integer==1 && port && Psyz_TrainingPort(port->integer) && v && v->integer==1 && m && !strcmp(m->string,"bloodrun");
 }
 // Эксперимент разрешает кандидаты из уже существующего банка, не создаёт
 // телепортацию или бесплатный импульс. Геометрия/оружие/запас HP проверяются ниже.

@@ -5,18 +5,21 @@
 #include "psyz_v2_red_presets.h"
 #include "psyz_v2_spin_reference.h"
 #include "psyz_v2_tp_path.h"
+#include "psyz_transport_ports.h"
 typedef struct {
     void *bot_state;
     int target,since,progress_at,last_time,combat_until,health,armor,log_at;
     float best_distance,look_yaw,last_pos[3];
-    int banned[1024],teleport_until;
+    int banned[1024],teleport_until,red_lock_until,damage_at;
+    int jump_banned[PSYZ_V2_RED_COUNT];
     int jump,jump_phase,jump_since,launch_at,shot_ammo,shot_at,picked_at,cooldown,probe;
     int jump_probe_active;
     int strafe_since,strafe_until,strafe_last_ground,strafe_jumps,strafe_log,strafe_phase;
     float strafe_heading,strafe_peak;
     int spin_start,spin_cooldown,spin_probe;float spin_yaw;
     int movement_probe,movement_probe_at,fire_count[16],fire_log_at[16];
-    int tp_active,tp_point,tp_since,tp_picked;
+    int tp_active,tp_point,tp_since,tp_picked,tp_progress_at,tp_last_point,tp_move_at;
+    float tp_best_distance;
 } PsyzV2State;
 static PsyzV2State psyz_v2[64];
 static int psyz_v2_reject_goal;
@@ -25,7 +28,7 @@ static int Psyz_V2Enabled(void){
     cvar_t *v=Cvar_FindVar("qlx_psyzV2"),*m=Cvar_FindVar("mapname"),*t=Cvar_FindVar("qlx_psyzTestInstance"),*p=Cvar_FindVar("net_port");
     cvar_t *lab=Cvar_FindVar("qlx_psyzV2Lab");
     return v && v->integer==1 && t && t->integer==1 && m && !strcmp(m->string,"bloodrun") && p &&
-        (p->integer==27961 || (p->integer==27962 && lab && lab->integer==1));
+        (Psyz_TrainingPort(p->integer) || (Psyz_LabPort(p->integer) && lab && lab->integer==1));
 }
 static void Psyz_V2Reset(void){
     memset(psyz_v2,0,sizeof(psyz_v2));psyz_v2_reject_goal=0;
@@ -61,12 +64,15 @@ static int Psyz_V2Red(void){
     return -1;
 }
 static void Psyz_V2GoalStack(void *state,void *output,int reject){
-    int gs;void *imports;void (*pop)(int);void (*push)(int,void*);
+    int gs;void *imports;void (*pop)(int);void (*push)(int,void*);int (*top)(int,void*);
+    unsigned char current[64];
     memcpy(&gs,(char*)state+0x1968,4);memcpy(&imports,(char*)qagame+0x2d8000,sizeof(imports));
     if(!imports)return;
     memcpy(&pop,(char*)imports+0x468,sizeof(pop));memcpy(&push,(char*)imports+0x460,sizeof(push));
-    if(!pop || (!reject && !push))return;
-    pop(gs);if(!reject)push(gs,output);
+    memcpy(&top,(char*)imports+0x490,sizeof(top));
+    if(!pop || !top || (!reject && !push))return;
+    if(top(gs,current))pop(gs);
+    if(!reject)push(gs,output);
     if(reject){float zero=0;memcpy((char*)state+0x179c,&zero,4);psyz_v2_reject_goal=1;}
 }
 static void Psyz_V2PointGoal(void *output,const float *p,int area){
@@ -74,6 +80,64 @@ static void Psyz_V2PointGoal(void *output,const float *p,int area){
     int flags=0;memcpy(output,p,12);memcpy((char*)output+12,&area,4);memcpy((char*)output+48,&flags,4);
 }
 static int Psyz_V2JumpMask(void){cvar_t *m=Cvar_FindVar("qlx_psyzV2JumpMask");return m?m->integer&31:0;}
+static int Psyz_V2NearestJump(const gentity_t *own,const PsyzV2State *s,int now){
+    const playerState_t *ps=&own->client->ps;
+    if(own->health<95 || !(ps->stats[STAT_WEAPONS]&(1<<5)) || ps->ammo[5]<=0 ||
+       now<s->cooldown || (s->damage_at && now-s->damage_at<750))return -1;
+    int plan=-1,mask=Psyz_V2JumpMask();float nearest=650;
+    for(int j=0;j<PSYZ_V2_RED_COUNT;j++)if((mask&(1<<j)) && now>=s->jump_banned[j]){
+        const PsyzV2RedPreset *r=&psyz_v2_red_presets[j];
+        float d=Psyz_Distance(ps->origin,r->runup);
+        if(d<nearest && fabsf(ps->origin[2]-r->start[2])<48){nearest=d;plan=j;}
+    }
+    return plan;
+}
+static void Psyz_V2StartJump(gentity_t *own,PsyzV2State *s,int now,int plan){
+    s->jump=plan;s->jump_phase=0;s->jump_since=now;s->picked_at=0;s->shot_at=0;
+    s->red_lock_until=now+12000;
+    fprintf(stderr,"PSYZ_V2_RJ_BEGIN slot=%d t=%d preset=%d target=%d source=observed_trajectory\n",own->s.number,now,plan,s->target);
+}
+static void Psyz_V2ReleaseRouteGoal(PsyzV2State *s){
+    if(!s->bot_state)return;
+    /* Expire the accepted LTG, but never pop an unrelated nearby/combat goal. */
+    float zero=0;memcpy((char*)s->bot_state+0x179c,&zero,4);
+    void *imports;int gs;int (*top)(int,void*);void (*pop)(int);unsigned char current[64];
+    memcpy(&imports,(char*)qagame+0x2d8000,sizeof(imports));if(!imports)return;
+    memcpy(&gs,(char*)s->bot_state+0x1968,4);
+    memcpy(&top,(char*)imports+0x490,sizeof(top));memcpy(&pop,(char*)imports+0x468,sizeof(pop));
+    if(top && pop && top(gs,current)){
+        int id;memcpy(&id,current+40,4);if(id==s->target)pop(gs);
+    }
+}
+static void Psyz_V2TPEnd(gentity_t *own,PsyzV2State *s,int now,const char *reason){
+    int red=Psyz_V2Red();
+    fprintf(stderr,"PSYZ_V2_TP_END slot=%d t=%d outcome=%s point=%d\n",own->s.number,now,reason,s->tp_point);
+    if(!s->tp_picked && red>=0)s->banned[red]=now+4000;
+    if(s->target==red)Psyz_V2ReleaseRouteGoal(s);
+    s->tp_active=s->tp_progress_at=s->tp_move_at=s->red_lock_until=0;s->target=-1;
+}
+static void Psyz_V2MaintainGoal(PsyzV2State *s,const float *position,int area){
+    /* A stock nearby-goal push must not steal an already accepted route.
+       Leave an identical top untouched and never pop an empty goal stack. */
+    if(!s->bot_state || s->target<64 || s->target>=1024 || !psyz_goal_known[s->target])return;
+    void *imports;int gs;int (*top)(int,void*);void (*pop)(int);void (*push)(int,void*);
+    unsigned char current[64],wanted[64];
+    memcpy(&imports,(char*)qagame+0x2d8000,sizeof(imports));
+    memcpy(&gs,(char*)s->bot_state+0x1968,4);if(!imports)return;
+    memcpy(&top,(char*)imports+0x490,sizeof(top));memcpy(&pop,(char*)imports+0x468,sizeof(pop));
+    memcpy(&push,(char*)imports+0x460,sizeof(push));if(!top || !pop || !push)return;
+    memcpy(wanted,psyz_goal_cache[s->target],64);
+    if(position)Psyz_V2PointGoal(wanted,position,area);
+    int present=top(gs,current);
+    if(present && !memcmp(current,wanted,16) && !memcmp(current+40,wanted+40,12))return;
+    if(present){
+        pop(gs);
+        /* Nearby goals are pushed above the existing LTG. Reuse that goal
+           when removing the detour exposes it, rather than duplicating it. */
+        if(top(gs,current) && !memcmp(current,wanted,16) && !memcmp(current+40,wanted+40,12))return;
+    }
+    push(gs,wanted);
+}
 static void Psyz_V2Goal(void *state,void *output,gentity_t *own){
     if(!Psyz_V2Enabled() || own->s.number<0 || own->s.number>=64)return;
     PsyzV2State *s=&psyz_v2[own->s.number];playerState_t *ps=&own->client->ps;int now=own->client->pers.cmd.serverTime;
@@ -88,8 +152,7 @@ static void Psyz_V2Goal(void *state,void *output,gentity_t *own){
     if(s->tp_active){
         int available=red>=0 && (g_entities[red].r.contents || (g_entities[red].nextthink>now && g_entities[red].nextthink<s->tp_since+16000));
         if(now-s->tp_since>16000 || !available || s->tp_picked || (combat && own->health<80)){
-            fprintf(stderr,"PSYZ_V2_TP_END slot=%d t=%d outcome=%s point=%d\n",own->s.number,now,s->tp_picked?"target_pickup":"timeout_unavailable_or_combat",s->tp_point);
-            s->tp_active=0;
+            Psyz_V2TPEnd(own,s,now,s->tp_picked?"target_pickup":"timeout_unavailable_or_combat");
         }else{
             s->target=red;
             memcpy(output,psyz_goal_cache[red],64);
@@ -103,9 +166,22 @@ static void Psyz_V2Goal(void *state,void *output,gentity_t *own){
         Psyz_V2GoalStack(state,output,0);return;
     }
     int selected=-1;float best=-1e9f;
+    int locked=red>=0 && s->target==red && now<s->red_lock_until && own->health>=80 &&
+        ps->stats[STAT_ARMOR]<190 && now>=s->banned[red] &&
+        !(s->damage_at && now-s->damage_at<750);
+    if(locked && !g_entities[red].r.contents){
+        float travel=Psyz_Distance(ps->origin,g_entities[red].r.currentOrigin)/300.f+
+            fabsf(ps->origin[2]-g_entities[red].r.currentOrigin[2])/250.f;
+        if(g_entities[red].nextthink<=now || g_entities[red].nextthink>now+(travel+2.5f)*1000)locked=0;
+    }
+    if(!locked)s->red_lock_until=0;
+    /* A new resource jump must not replace active combat. An already accepted
+       route returns above and still ignores a stock attack request by itself. */
+    int red_plan=combat?-1:Psyz_V2NearestJump(own,s,now);
     for(int i=64;i<1024;i++){
         gentity_t *e=&g_entities[i];
         if(!psyz_goal_known[i] || s->banned[i]>now || !e->inuse || !e->item || !e->item->classname)continue;
+        if(locked && i!=red)continue;
         float weight=Psyz_V2Weight(e,own,combat);if(weight<=0)continue;
         float distance=Psyz_Distance(ps->origin,e->r.currentOrigin);
         float travel=distance/300.f+fabsf(ps->origin[2]-e->r.currentOrigin[2])/250.f;
@@ -113,6 +189,7 @@ static void Psyz_V2Goal(void *state,void *output,gentity_t *own){
         int major=i==red || !strcmp(e->item->classname,"item_health_mega") || !strcmp(e->item->classname,"item_armor_combat");
         if(until>0 && (!major || until>travel+2.5f || (own->health<60 && until>travel+.5f)))continue;
         float score=weight-travel*26-fmaxf(0,until-travel)*35;
+        if(i==red && red_plan>=0 && ps->stats[STAT_ARMOR]<100)score+=180;
         if(i==red && now<s->teleport_until)score+=200;
         if(distance<112 && fabsf(ps->origin[2]-e->r.currentOrigin[2])<40 && e->r.contents)score+=80;
         if(i==s->target && now-s->since<750)score+=30;
@@ -124,30 +201,28 @@ static void Psyz_V2Goal(void *state,void *output,gentity_t *own){
         if(old>=0 && old<1024 && g_entities[old].item && g_entities[old].item->classname &&
             Psyz_V2Minor(g_entities[old].item->classname) && Psyz_V2Weight(&g_entities[old],own,combat)<=0)
             Psyz_V2GoalStack(state,output,1);
-        s->target=-1;return;
+        s->target=-1;s->red_lock_until=0;return;
     }
     float distance=Psyz_Distance(ps->origin,g_entities[selected].r.currentOrigin);
     if(selected!=s->target){
         s->target=selected;s->since=s->progress_at=now;s->best_distance=distance;s->look_yaw=ps->viewangles[1];
+        s->red_lock_until=selected==red?now+12000:0;
         fprintf(stderr,"PSYZ_V2_TARGET slot=%d t=%d entity=%d class=%s hp=%d armor=%d guns=%d combat=%d ready=%d due=%d\n",
             own->s.number,now,selected,g_entities[selected].item->classname,own->health,ps->stats[STAT_ARMOR],
             Psyz_TrinityReady(ps->stats[STAT_WEAPONS],ps->ammo),combat,Psyz_V2Ready(own),g_entities[selected].r.contents?now:g_entities[selected].nextthink);
     }else if(distance<s->best_distance-20){s->best_distance=distance;s->progress_at=now;}
     else if(now-s->progress_at>4500 && (distance>80 || !g_entities[selected].r.contents)){
-        s->banned[selected]=now+8000;s->target=-1;
+        s->banned[selected]=now+8000;s->target=-1;s->red_lock_until=0;
+        Psyz_V2GoalStack(state,output,1);
         fprintf(stderr,"PSYZ_V2_RECOVERY slot=%d t=%d entity=%d reason=no_progress bounded_ms=4500\n",own->s.number,now,selected);
         return;
     }
     memcpy(output,psyz_goal_cache[selected],64);
-    if(selected==red && !combat && own->health>=95 && (ps->stats[STAT_WEAPONS]&(1<<5)) && ps->ammo[5]>0 && now>=s->cooldown){
-        int plan=-1;float nearest=650;int mask=Psyz_V2JumpMask();
-        for(int j=0;j<PSYZ_V2_RED_COUNT;j++)if(mask&(1<<j)){
-            const PsyzV2RedPreset *r=&psyz_v2_red_presets[j];float d=Psyz_Distance(ps->origin,r->runup);
-            if(d<nearest && fabsf(ps->origin[2]-r->start[2])<48){nearest=d;plan=j;}
-        }
-        if(plan>=0){s->jump=plan;s->jump_phase=0;s->jump_since=now;s->picked_at=0;s->shot_at=0;
+    if(selected==red){
+        int plan=red_plan;
+        if(plan>=0){
+            Psyz_V2StartJump(own,s,now,plan);
             Psyz_V2PointGoal(output,psyz_v2_red_presets[plan].runup,psyz_v2_red_presets[plan].area);
-            fprintf(stderr,"PSYZ_V2_RJ_BEGIN slot=%d t=%d preset=%d target=%d source=observed_trajectory\n",own->s.number,now,plan,selected);
         }
     }
     Psyz_V2GoalStack(state,output,0);
@@ -174,12 +249,14 @@ static float Psyz_V2CircleYaw(float heading,int beat,float speed,int dt){
 static void Psyz_V2JumpEnd(gentity_t *own,PsyzV2State *s,int now,const char *reason){
     fprintf(stderr,"PSYZ_V2_RJ_END slot=%d t=%d preset=%d target=%d outcome=%s pickup_confirmed=%d pos=%.2f,%.2f,%.2f\n",
         own->s.number,now,s->jump,s->target,reason,s->picked_at>0,own->client->ps.origin[0],own->client->ps.origin[1],own->client->ps.origin[2]);
-    s->jump=-1;s->cooldown=now+7000;s->target=-1;
+    if(s->jump>=0 && s->jump<PSYZ_V2_RED_COUNT && !s->picked_at)s->jump_banned[s->jump]=now+8000;
+    Psyz_V2ReleaseRouteGoal(s);
+    s->jump=-1;s->cooldown=now+(s->picked_at?7000:500);s->target=-1;s->red_lock_until=0;
     s->jump_probe_active=0;
 }
 static int Psyz_V2LabEmpty(void){
     cvar_t *p=Cvar_FindVar("net_port"),*l=Cvar_FindVar("qlx_psyzV2Lab");
-    if(!p || p->integer!=27962 || !l || l->integer!=1)return 0;
+    if(!p || !Psyz_LabPort(p->integer) || !l || l->integer!=1)return 0;
     for(int i=0;i<64;i++)if(g_entities[i].inuse && g_entities[i].client && !(g_entities[i].r.svFlags&8))return 0;
     return 1;
 }
@@ -210,8 +287,11 @@ static int Psyz_V2JumpMove(gentity_t *own,PsyzV2State *s,int now){
     const PsyzV2RedPreset *r=&psyz_v2_red_presets[s->jump];
     if(s->picked_at){Psyz_V2JumpEnd(own,s,now,"target_pickup");return 0;}
     if(now-s->jump_since>6500 || now<s->jump_since || own->health<45 || ps->ammo[5]<=0){Psyz_V2JumpEnd(own,s,now,"timeout_or_resources");return 0;}
-    if((cmd->buttons&1) && s->jump_phase<3 && !Psyz_V2LabEmpty()){Psyz_V2JumpEnd(own,s,now,"combat_interrupt");return 0;}
+    if(s->damage_at && now-s->damage_at<750 && s->jump_phase<3 && !Psyz_V2LabEmpty()){
+        Psyz_V2JumpEnd(own,s,now,"incoming_damage");return 0;
+    }
     if(s->jump_phase==0){
+        Psyz_V2MaintainGoal(s,r->runup,r->area);
         if(Psyz_Distance(ps->origin,r->runup)>28)return 0;
         s->jump_phase=1;s->jump_since=now;
     }
@@ -258,7 +338,7 @@ static int Psyz_V2TPMove(gentity_t *own,PsyzV2State *s,int now){
     if(!s->tp_active)return 0;
     int red=Psyz_V2Red();playerState_t *ps=&own->client->ps;usercmd_t *cmd=&own->client->pers.cmd;
     if(s->tp_picked || red<0 || now-s->tp_since>16000 || own->health<80 || (!g_entities[red].r.contents && g_entities[red].nextthink>s->tp_since+16000)){
-        fprintf(stderr,"PSYZ_V2_TP_END slot=%d t=%d outcome=%s point=%d\n",own->s.number,now,s->tp_picked?"target_pickup":"timeout_unavailable_or_combat",s->tp_point);s->tp_active=0;return 0;
+        Psyz_V2TPEnd(own,s,now,s->tp_picked?"target_pickup":"timeout_unavailable_or_combat");return 0;
     }
     s->target=red;
     while(s->tp_point<PSYZ_V2_TP_COUNT && !psyz_v2_tp_points[s->tp_point].jump &&
@@ -266,15 +346,27 @@ static int Psyz_V2TPMove(gentity_t *own,PsyzV2State *s,int now){
           fabsf(ps->origin[2]-psyz_v2_tp_points[s->tp_point].p[2])<32)s->tp_point++;
     const float *p=s->tp_point<PSYZ_V2_TP_COUNT?psyz_v2_tp_points[s->tp_point].p:g_entities[red].r.currentOrigin;
     float dx=p[0]-ps->origin[0],dy=p[1]-ps->origin[1],distance=hypotf(dx,dy);
+    if(!s->tp_progress_at || s->tp_last_point!=s->tp_point){
+        s->tp_progress_at=now;s->tp_last_point=s->tp_point;s->tp_best_distance=distance;
+    }else if(distance<s->tp_best_distance-4){s->tp_progress_at=now;s->tp_best_distance=distance;}
+    else if(now-s->tp_progress_at>2000){
+        Psyz_V2TPEnd(own,s,now,"no_progress");return 0;
+    }
+    Psyz_V2MaintainGoal(s,s->tp_point<PSYZ_V2_TP_COUNT?p:NULL,
+        s->tp_point<PSYZ_V2_TP_COUNT?psyz_v2_tp_points[s->tp_point].area:0);
     int jump=s->tp_point<PSYZ_V2_TP_COUNT && psyz_v2_tp_points[s->tp_point].jump;
     float heading=atan2f(dy,dx)*57.2957795f,yaw=(cmd->angles[1]+ps->delta_angles[1])*360.f/65536.f;
-    if(!(cmd->buttons&1)){yaw=Psyz_TurnToward(ps->viewangles[1],heading,10);Psyz_V2View(cmd,ps,0,yaw);}
+    int dt=s->tp_move_at?now-s->tp_move_at:25;
+    if(dt<0)dt=0;if(dt>100)dt=100;s->tp_move_at=now;
+    if(!(cmd->buttons&1)){
+        yaw=Psyz_TurnToward(ps->viewangles[1],heading,240.f*dt/1000.f);Psyz_V2View(cmd,ps,0,yaw);
+    }
     float x=dx*5-ps->velocity[0]*.65f,y=dy*5-ps->velocity[1]*.65f,magnitude=127;
     if(jump){x=dx;y=dy;}
     if(p[2]<ps->origin[2]-48 && distance<70)magnitude=45;
-    if(!jump && distance<35)magnitude=fmaxf(40,distance/35*100);
+    if(!jump && s->tp_point>=PSYZ_V2_TP_COUNT && distance<35)magnitude=fmaxf(40,distance/35*100);
     Psyz_V2Wish(cmd,yaw,x,y,magnitude);cmd->upmove=0;s->strafe_until=0;
-    if(jump && distance<12 && ps->groundEntityNum!=1023 && hypotf(ps->velocity[0],ps->velocity[1])>=280){
+    if(jump && distance<28 && ps->groundEntityNum!=1023 && hypotf(ps->velocity[0],ps->velocity[1])>=280){
         cmd->upmove=127;s->tp_point++;
         fprintf(stderr,"PSYZ_V2_TP_JUMP slot=%d t=%d speed=%.2f\n",own->s.number,now,hypotf(ps->velocity[0],ps->velocity[1]));
     }
@@ -302,18 +394,23 @@ static int Psyz_V2StraightCorridor(const playerState_t *ps,float heading){
 static void Psyz_V2Move(gentity_t *own){
     if(!Psyz_V2Enabled() || !Psyz_IsOurBot(own) || own->s.number<0 || own->s.number>=64 || !own->client)return;
     PsyzV2State *s=&psyz_v2[own->s.number];playerState_t *ps=&own->client->ps;usercmd_t *cmd=&own->client->pers.cmd;int now=cmd->serverTime;
-    if(own->health<=0 || ps->pm_type!=0){s->jump=-1;s->target=-1;s->strafe_until=s->spin_start=s->jump_probe_active=s->tp_active=0;return;}
+    if(own->health<=0 || ps->pm_type!=0){s->jump=-1;s->target=-1;s->strafe_until=s->spin_start=s->jump_probe_active=s->tp_active=s->red_lock_until=s->damage_at=0;return;}
     if(now<s->last_time){memset(s,0,sizeof(*s));s->target=s->jump=-1;}
     int dt=now-s->last_time;if(dt<=0 || dt>100)dt=25;
-    if((cmd->buttons&1) || ((s->health-own->health>1 || s->armor-ps->stats[STAT_ARMOR]>1) && s->jump<0))s->combat_until=now+700;
+    int damaged=s->last_time && (s->health-own->health>1 || s->armor-ps->stats[STAT_ARMOR]>1);
+    /* Before takeoff a stack loss is incoming pressure. After launch the
+       expected rocket self-damage must not cancel the accepted flight. */
+    int incoming=damaged && (s->jump<0 || s->jump_phase<3);
+    if(incoming)s->damage_at=now;
+    if((cmd->buttons&1) || incoming)s->combat_until=now+700;
     if(s->last_time && Psyz_Distance(ps->origin,s->last_pos)>256 &&
         ps->origin[0]< -480 && ps->origin[0]> -640 && ps->origin[1]>200 && ps->origin[2]>500){
         s->teleport_until=now+4000;fprintf(stderr,"PSYZ_V2_TELEPORT_EXIT slot=%d t=%d red_priority=1\n",own->s.number,now);
-        s->tp_active=1;s->tp_point=0;s->tp_since=now;s->tp_picked=0;
+        s->tp_active=1;s->tp_point=0;s->tp_since=now;s->tp_picked=0;s->tp_progress_at=s->tp_move_at=0;
     }
     s->last_time=now;s->health=own->health;s->armor=ps->stats[STAT_ARMOR];memcpy(s->last_pos,ps->origin,12);
     Psyz_V2Probe(own,s,now);
-    if(Psyz_V2JumpMove(own,s,now))return;
+    if(Psyz_V2JumpMove(own,s,now) || s->jump>=0)return;
     cvar_t *move_probe=Cvar_FindVar("qlx_psyzV2MoveProbe");int request=move_probe?move_probe->integer:0;
     if(!request)s->movement_probe=0;
     if(request>=1 && request<=3 && request!=s->movement_probe && Psyz_V2LabEmpty()){
@@ -421,5 +518,5 @@ static void Psyz_V2Pickup(gentity_t *item,gentity_t *own,int now){
     if(s->tp_active && s->target==item->s.number && !strcmp(item->item->classname,"item_armor_body")){s->tp_picked=now;
         fprintf(stderr,"PSYZ_V2_TP_PICKUP slot=%d t=%d entity=%d elapsed=%d\n",own->s.number,now,item->s.number,now-s->tp_since);}
     fprintf(stderr,"PSYZ_V2_PICKUP slot=%d t=%d entity=%d class=%s target=%d jump=%d hp=%d armor=%d\n",own->s.number,now,item->s.number,item->item->classname,s->target,s->jump,own->health,own->client->ps.stats[STAT_ARMOR]);
-    if(s->jump<0 && s->target==item->s.number)s->target=-1;
+    if(s->jump<0 && s->target==item->s.number){s->target=-1;s->red_lock_until=0;}
 }

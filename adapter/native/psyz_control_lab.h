@@ -1,5 +1,6 @@
 /* Test-only command hook for the pinned Linux QL build. Not a general ABI. */
 #include <stddef.h>
+#include "psyz_transport_ports.h"
 #include "psyz_prealpha.h"
 #define PSYZ_PREALPHA 1
 #include "psyz_stock_goal_observer.h"
@@ -18,7 +19,7 @@ static void Psyz_Think(gentity_t* ent) {
     cvar_t *mode = Cvar_FindVar("qlx_psyzControlMode");
     cvar_t *port = Cvar_FindVar("net_port");
     if (!test || test->integer != 1 || !mode || (mode->integer != 1 && mode->integer != 2 && mode->integer != 3) ||
-        !port || (port->integer != 27961 && !(port->integer==27962 && Psyz_V2Enabled())) || !Psyz_IsOurBot(ent) ||
+        !port || (!Psyz_TrainingPort(port->integer) && !(Psyz_LabPort(port->integer) && Psyz_V2Enabled())) || !Psyz_IsOurBot(ent) ||
         !(ent->r.svFlags & 8) || !ent->client || ent->health <= 0) {
         if (!mode || mode->integer == 0) psyz_started = -1;
         if(Psyz_IsOurBot(ent) && ent->health<=0){
@@ -95,7 +96,7 @@ static void Psyz_Think(gentity_t* ent) {
 }
 static void Psyz_Install(void) {
     if (!getenv("PSYZ_CONTROL_LAB")) return;
-    fprintf(stderr,"PSYZ_BUILD version=V2.0.0-red_rj_instruction stage=F01-B revision=1 v2_execution=1 target_pickup_verification=1\n");
+    fprintf(stderr,"PSYZ_BUILD version=F01C-test-20261201 stage=F01-C revision=1 v2_execution=1 target_pickup_verification=1\n");
     /* Old VM is unloaded here. Reuse only our successful VM-hook slots,
        leaving permanent engine hooks untouched. Full Python HookVm rewinds
        its own hooks after installation; our slots must rewind in both builds. */
