@@ -1,3 +1,13 @@
+# 2026-12-10 — latest owner duel and green Visor artwork
+
+Read-only review of the 11:58 MSK Blood Run duel on 28031: owner won 9:8,
+recovering from 6:8 at 8:42. Server result and unchanged owner-POV demo agree.
+Bot damage 3460 vs 2757; Red 4 vs 9, Mega 10 vs 5. Max bot lead +2: coaching
+offer correctly ineligible. One Visor combo cue logged sent, hearing unverified.
+Requested green camouflage / red-eye mask artwork generated and published in
+the existing logs figure; old art retained. No gameplay changes, skin install,
+version acceptance or new learning task. See the two dated reports below.
+
 # 2026-12-10 — spawn-training pilot and voice delivery on BIG28031
 
 Default-off owner-opponent coaching: own spawn zone, 1250ms hold, no voluntary
