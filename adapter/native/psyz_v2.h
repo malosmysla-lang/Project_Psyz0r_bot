@@ -14,8 +14,9 @@ typedef struct {
     int jump_banned[PSYZ_V2_RED_COUNT];
     int jump,jump_phase,jump_since,launch_at,shot_ammo,shot_at,picked_at,cooldown,probe;
     int jump_probe_active;
-    int strafe_since,strafe_until,strafe_last_ground,strafe_jumps,strafe_log,strafe_phase;
-    float strafe_heading,strafe_peak;
+    int strafe_since,strafe_until,strafe_last_ground,strafe_jumps,strafe_log,strafe_phase,strafe_beat;
+    int strafe_forward,strafe_right,rail_jump_log;
+    float strafe_heading,strafe_peak,strafe_view,strafe_cmd_yaw;
     int spin_start,spin_cooldown,spin_probe;float spin_yaw;
     int movement_probe,movement_probe_at,fire_count[16],fire_log_at[16];
     int tp_active,tp_point,tp_since,tp_picked,tp_progress_at,tp_last_point,tp_move_at;
@@ -246,6 +247,13 @@ static float Psyz_V2CircleYaw(float heading,int beat,float speed,int dt){
     float angle=after>projection?acosf(fminf(1,projection/after))*57.2957795f:0;
     return heading+beat*(45-angle);
 }
+static float Psyz_V2AirYaw(float heading,int beat,float speed,int dt){
+    /* The useful projection is below320 even at nominal run speed. Testing
+       speed>320 instead would request a straight wish and plateau at320. */
+    float projection=fmaxf(0,320.f-320.f*dt/1000.f);
+    float angle=speed>projection?acosf(fminf(1,projection/speed))*57.2957795f:0;
+    return heading+beat*(45-angle);
+}
 static void Psyz_V2JumpEnd(gentity_t *own,PsyzV2State *s,int now,const char *reason){
     fprintf(stderr,"PSYZ_V2_RJ_END slot=%d t=%d preset=%d target=%d outcome=%s pickup_confirmed=%d pos=%.2f,%.2f,%.2f\n",
         own->s.number,now,s->jump,s->target,reason,s->picked_at>0,own->client->ps.origin[0],own->client->ps.origin[1],own->client->ps.origin[2]);
@@ -391,12 +399,34 @@ static int Psyz_V2StraightCorridor(const playerState_t *ps,float heading){
     }
     return 0;
 }
+static void Psyz_V2RememberStrafe(PsyzV2State *s,const usercmd_t *cmd,const playerState_t *ps){
+    s->strafe_forward=cmd->forwardmove;s->strafe_right=cmd->rightmove;
+    s->strafe_view=s->strafe_cmd_yaw=(cmd->angles[1]+ps->delta_angles[1])*360.f/65536.f;
+}
+static void Psyz_V2StrafeEnd(gentity_t *own,PsyzV2State *s,int now,const char *reason){
+    if(s->strafe_until && now-s->strafe_log>=250){s->strafe_log=now;
+        fprintf(stderr,"PSYZ_V2_STRAFE_END slot=%d t=%d reason=%s\n",own->s.number,now,reason);}
+    s->strafe_until=0;
+}
+static void Psyz_V2RailGroundCombat(gentity_t *own,PsyzV2State *s,int now){
+    playerState_t *ps=&own->client->ps;usercmd_t *cmd=&own->client->pers.cmd;
+    if(s->jump>=0 || s->tp_active || ps->groundEntityNum==1023 || ps->weapon!=7 || cmd->weapon!=7 || cmd->upmove<=0)return;
+    int attack=cmd->buttons&1,cooldown=ps->weaponTime>0 && now<s->combat_until;
+    if(!attack && !cooldown)return;
+    /* Only the grounded combat takeoff is suppressed. Route controllers have
+       priority, and neither airborne commands nor physical velocity are reset. */
+    cmd->upmove=0;
+    if(now-s->rail_jump_log>=500){s->rail_jump_log=now;
+        fprintf(stderr,"PSYZ_V2_RG_GROUND slot=%d t=%d reason=%s\n",own->s.number,now,attack?"attack":"combat_cooldown");}
+}
 static void Psyz_V2Move(gentity_t *own){
     if(!Psyz_V2Enabled() || !Psyz_IsOurBot(own) || own->s.number<0 || own->s.number>=64 || !own->client)return;
     PsyzV2State *s=&psyz_v2[own->s.number];playerState_t *ps=&own->client->ps;usercmd_t *cmd=&own->client->pers.cmd;int now=cmd->serverTime;
     if(own->health<=0 || ps->pm_type!=0){s->jump=-1;s->target=-1;s->strafe_until=s->spin_start=s->jump_probe_active=s->tp_active=s->red_lock_until=s->damage_at=0;return;}
     if(now<s->last_time){memset(s,0,sizeof(*s));s->target=s->jump=-1;}
-    int dt=now-s->last_time;if(dt<=0 || dt>100)dt=25;
+    int dt=s->last_time?now-s->last_time:(now<25?now:25);
+    if(dt>100){Psyz_V2StrafeEnd(own,s,now,"command_gap");dt=25;}
+    if(dt<0)dt=0;
     int damaged=s->last_time && (s->health-own->health>1 || s->armor-ps->stats[STAT_ARMOR]>1);
     /* Before takeoff a stack loss is incoming pressure. After launch the
        expected rocket self-damage must not cancel the accepted flight. */
@@ -429,6 +459,7 @@ static void Psyz_V2Move(gentity_t *own){
         s->combat_until=0;
     }
     if(Psyz_V2TPMove(own,s,now))return;
+    Psyz_V2RailGroundCombat(own,s,now);
     int combat=now<s->combat_until;
     if(s->bot_state){
         /* Nearby goals can bypass the LTG callback. Read the real botlib top
@@ -462,24 +493,57 @@ static void Psyz_V2Move(gentity_t *own){
     /* A short measured corridor licenses a bounded strafe burst, never a blind
        map-wide straight run or a cosmetic spin during combat/item approach. */
     cvar_t *strafe=Cvar_FindVar("qlx_psyzV2Strafe");
-    if(!strafe || !strafe->integer || combat || cmd->forwardmove<90 || abs(cmd->rightmove)>50){s->strafe_until=0;return;}
+    if(!strafe || !strafe->integer || combat){Psyz_V2StrafeEnd(own,s,now,combat?"combat":"disabled");return;}
     float yaw=(cmd->angles[1]+ps->delta_angles[1])*360.f/65536.f,speed=hypotf(ps->velocity[0],ps->velocity[1]);
+    if(s->strafe_until){
+        /* Our diagonal command and camera turn are not a fresh stock request.
+           A genuinely changed stock stop/turn may still reclaim movement. */
+        int owned=cmd->forwardmove==s->strafe_forward && cmd->rightmove==s->strafe_right &&
+            fabsf(Psyz_Angle(yaw-s->strafe_cmd_yaw))<.1f;
+        if(!owned && (cmd->forwardmove<90 || abs(cmd->rightmove)>50 || fabsf(Psyz_Angle(yaw-s->strafe_heading))>22)){
+            Psyz_V2StrafeEnd(own,s,now,"stock_stop_or_turn");return;
+        }
+    }else if(cmd->forwardmove<90 || abs(cmd->rightmove)>50)return;
+    if(!dt)return; /* A duplicate command time earns no new turn/wish budget. */
     if(!s->strafe_until && ps->groundEntityNum!=1023 && Psyz_V2StraightCorridor(ps,yaw)){
         s->strafe_since=now;s->strafe_until=now+1800;s->strafe_heading=yaw;s->strafe_peak=speed;s->strafe_jumps=0;s->strafe_last_ground=0;
-        s->strafe_phase=speed<300?1:2;
+        s->strafe_phase=speed<300?1:2;s->strafe_beat=cmd->rightmove<0?-1:1;s->strafe_view=yaw;
     }
     if(!s->strafe_until)return;
-    if(now>=s->strafe_until || fabsf(Psyz_Angle(yaw-s->strafe_heading))>22 || (s->strafe_phase>1 && speed<160)){s->strafe_until=0;return;}
+    float heading=speed>50?atan2f(ps->velocity[1],ps->velocity[0])*57.2957795f:s->strafe_heading;
+    if(now>=s->strafe_until || fabsf(Psyz_Angle(heading-s->strafe_heading))>22 || (s->strafe_phase>1 && speed<160)){
+        Psyz_V2StrafeEnd(own,s,now,"timeout_or_course");return;
+    }
     int ground=ps->groundEntityNum!=1023;
     if(s->strafe_phase==1 && (now-s->strafe_since>=375 || speed>=340)){s->strafe_phase=2;s->strafe_last_ground=0;}
     if(ground && !s->strafe_last_ground && s->strafe_phase>1)s->strafe_jumps++;
     s->strafe_last_ground=ground;
-    float heading=speed>50?atan2f(ps->velocity[1],ps->velocity[0])*57.2957795f:s->strafe_heading;int beat=s->strafe_phase==1?1:((now-s->strafe_since)/300)&1?1:-1;
-    float view=s->strafe_phase==1?Psyz_V2CircleYaw(heading,beat,speed,dt):Psyz_StrafeViewYaw(heading,beat,speed,dt);
-    if(fabsf(Psyz_Angle(view-s->strafe_heading))>50){s->strafe_until=0;return;}
-    Psyz_V2View(cmd,ps,0,view);cmd->forwardmove=127;cmd->rightmove=(signed char)(beat*127);cmd->upmove=ground && s->strafe_phase>1?127:0;
+    int beat=s->strafe_beat;
+    float ideal=s->strafe_phase==1?Psyz_V2CircleYaw(heading,beat,speed,dt):Psyz_V2AirYaw(heading,beat,speed,dt);
+    if(fabsf(Psyz_Angle(ideal-s->strafe_heading))>50){Psyz_V2StrafeEnd(own,s,now,"wish_outside_corridor");return;}
+    float view=Psyz_TurnToward(s->strafe_view,ideal,240.f*dt/1000.f);
+    /* The camera may lag the physical wish direction. Reproject that same
+       world wish into the limited view, retaining PM_CmdScale's max axis. */
+    float wish=(ideal-beat*45)*.01745329252f;
+    Psyz_V2View(cmd,ps,0,view);Psyz_V2Wish(cmd,view,cosf(wish),sinf(wish),127);
+    /* Avoid losing the intended max axis to float-to-byte truncation here.
+       Leave the established RJ/TP Wish executor unchanged. */
+    int axis=abs(cmd->forwardmove)>abs(cmd->rightmove)?abs(cmd->forwardmove):abs(cmd->rightmove);
+    if(axis>0 && axis<127){
+        cmd->forwardmove=(signed char)roundf(cmd->forwardmove*127.f/axis);
+        cmd->rightmove=(signed char)roundf(cmd->rightmove*127.f/axis);
+    }
+    cmd->upmove=0;
+    if(ground && s->strafe_phase>1){
+        /* PM_CmdScale includes upmove. Preserve the ideal 127/127/127
+           horizontal/up ratio after camera reprojection; >=10 requests
+           the same fixed-height jump, it is not an analog jump strength. */
+        int up=(int)roundf(hypotf(cmd->forwardmove,cmd->rightmove)*.70710678118f);
+        if(up<90)up=90;if(up>127)up=127;cmd->upmove=(signed char)up;
+    }
+    Psyz_V2RememberStrafe(s,cmd,ps);
     if(speed>s->strafe_peak)s->strafe_peak=speed;
-    if(now-s->strafe_log>250){s->strafe_log=now;fprintf(stderr,"PSYZ_V2_STRAFE slot=%d t=%d speed=%.2f peak=%.2f jumps=%d phase=%d measured_corridor=1\n",own->s.number,now,speed,s->strafe_peak,s->strafe_jumps,s->strafe_phase);}
+    if(now-s->strafe_log>250){s->strafe_log=now;fprintf(stderr,"PSYZ_V2_STRAFE slot=%d t=%d speed=%.2f peak=%.2f jumps=%d phase=%d beat=%d view=%.2f ideal=%.2f measured_corridor=1\n",own->s.number,now,speed,s->strafe_peak,s->strafe_jumps,s->strafe_phase,beat,view,ideal);}
 }
 static void Psyz_V2Spin(gentity_t *own){
     if(!Psyz_V2Enabled() || !Psyz_IsOurBot(own) || own->s.number<0 || own->s.number>=64 || !own->client)return;
@@ -504,11 +568,21 @@ static void Psyz_V2Spin(gentity_t *own){
     float previous=(cmd->angles[1]+ps->delta_angles[1])*360.f/65536.f;
     float view=s->spin_yaw+offset,rotation=(view-previous)*.01745329252f;
     float f=cmd->forwardmove*cosf(rotation)-cmd->rightmove*sinf(rotation),r=cmd->forwardmove*sinf(rotation)+cmd->rightmove*cosf(rotation);
-    /* PM_CmdScale uses max-axis magnitude: retain it as well as world direction. */
-    float maximum=fmaxf(abs(cmd->forwardmove),abs(cmd->rightmove)),new_max=fmaxf(fabsf(f),fabsf(r));
+    /* Rotate the whole normalized command, including the takeoff/crouch
+       component. XY-only rescaling would change PM_CmdScale while up!=0. */
+    int up=cmd->upmove;
+    float maximum=fmaxf(fmaxf(abs(cmd->forwardmove),abs(cmd->rightmove)),abs(up));
+    float new_max=fmaxf(fmaxf(fabsf(f),fabsf(r)),abs(up));
     float scale=new_max>.01f?maximum/new_max:0;
-    cmd->forwardmove=(signed char)(f*scale);cmd->rightmove=(signed char)(r*scale);
+    cmd->forwardmove=(signed char)roundf(f*scale);cmd->rightmove=(signed char)roundf(r*scale);
+    int scaled_up=(int)roundf(up*scale);
+    /* Preserve the engine's discrete jump intent for tiny stock up commands.
+       Owned route jumps (up90..127) never need this threshold correction. */
+    if(up>0 && up<10 && scaled_up>=10)scaled_up=9;
+    if(up>=10 && scaled_up<10)scaled_up=10;
+    cmd->upmove=(signed char)scaled_up;
     cmd->angles[1]=(int)(view*65536.f/360.f)-ps->delta_angles[1];
+    if(s->strafe_until)Psyz_V2RememberStrafe(s,cmd,ps);
     if(elapsed>=950){fprintf(stderr,"PSYZ_V2_SPIN_END slot=%d t=%d outcome=completed degrees=360\n",own->s.number,now);s->spin_start=0;}
 }
 static void Psyz_V2Pickup(gentity_t *item,gentity_t *own,int now){

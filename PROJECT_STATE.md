@@ -1,4 +1,24 @@
-# 10.12.2026 — match review; runtime evidence is from saved Dec10 snapshots
+# Current runtime — Dec10 movement patch on BIG28031
+
+Installed10.12 at22:16 MSK. Native SHA
+`b6679c0aa7c615901830bc1370e4b00123ef6d82e2f4294169c22f504349ee7a`
+is mapped in the actual game process. Training ready/mode off, displayv2.0.8,
+one bot and an external A2S reply are verified. Only28031 restarted;23 other
+engines, live DB, privateCFG, runner/voice base and FF policy are preserved.
+Backup exists; role/drop-in changed only plugin/native path bindings.
+
+Scope: strafe continuity/time-limited yaw, fixed burst side, V2 air-angle
+boundary320, complete3-axis CmdScale preservation and bounded grounded RG hop
+suppression during combat. Good360/RJ/TP priority remains; aim is unchanged.
+MSVC19/19, Python188/188, Linux7/7 and isolated engine startup passed. Real
+owner-duel acceptance remains pending; no all-map human-like movement is claimed.
+
+This checkout contains the movement header delta, not the complete Dec10 native
+training source. Build only through the verified overlay builder; do not deploy
+the older canonical control/live-combat files over the current runtime.
+[Patch](docs/MOVEMENT_FIX_20261210_RU.md), [receipt](docs/training/MOVEMENT_FIX_20261210.json).
+
+# Historical Dec10 match review — saved server snapshots
 
 This checkout's native source is still the earlier F01-C baseline. Separate
 Dec10 server-agent evidence records display family v2.0.8 and the training

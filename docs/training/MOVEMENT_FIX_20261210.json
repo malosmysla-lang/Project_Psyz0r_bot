@@ -1,0 +1,223 @@
+{
+  "stage": "movement-fix-20261210",
+  "status": "deployed_verified",
+  "deployed_utc": "2026-12-10T19:16:26.345068+00:00",
+  "host": "152.228.120.208",
+  "port": 28031,
+  "native_sha256": "b6679c0aa7c615901830bc1370e4b00123ef6d82e2f4294169c22f504349ee7a",
+  "previous_native_sha256": "7707f4684ae5fa9b34e3cb7a4e4cabc90f2267ac2d12be5943a0da07932b7d6e",
+  "source_header_sha256": "4dd99e8d0a1a10ea8d68cdaf876da875d9143c3f519049ae58faa315afdb543f",
+  "test_source_sha256": "6189c1fa455740cfc06a29940b82ba235cdbd5c3fa3a19e15b1ca7492f61b72b",
+  "native_source_changes": [
+    "psyz_v2.h"
+  ],
+  "unchanged_reference_native_files": 53,
+  "display_version": "v2.0.8",
+  "aim_policy_changed": false,
+  "tests": {
+    "ctest_passed": 19,
+    "ctest_total": 19,
+    "python_passed": 188,
+    "python_total": 188,
+    "metadata_self_tests": 6,
+    "operator_self_tests": 11,
+    "linux_executed": [
+      {
+        "name": "finish087_tests",
+        "sha256": "90da5695c4df56d6632754011aad60171289260f875162c59f205aaf5de80982",
+        "exit_code": 0,
+        "passed": true
+      },
+      {
+        "name": "finish087_bridge_tests",
+        "sha256": "0beafeef30d3ce1335cbed77bad85f475309fda034280c9414517bf1eb111f87",
+        "exit_code": 0,
+        "passed": true
+      },
+      {
+        "name": "prealpha_native_tests",
+        "sha256": "d89a1ed4ee66206d53d9fa46c03b1fd99b199a0376a271d6022748d9218b9ad5",
+        "exit_code": 0,
+        "passed": true
+      },
+      {
+        "name": "nav_recovery_tests",
+        "sha256": "28da97a5d8b6b12e3702a0fc189b34da6c5e60e3e33b81a3765ecf8b4ff111e8",
+        "exit_code": 0,
+        "passed": true
+      },
+      {
+        "name": "lg_style_tests",
+        "sha256": "70ee695f3697a589f514b0af6edced821eeac8f863b86a2facfde48849a9ae58",
+        "exit_code": 0,
+        "passed": true
+      },
+      {
+        "name": "combo_policy_tests",
+        "sha256": "0989ed8ca643597dea03c2612e060e606cb021ccb5c2db4e8659fe7091a436b9",
+        "exit_code": 0,
+        "passed": true
+      },
+      {
+        "name": "item_arrival_tests",
+        "sha256": "daa31e02d441ca14cefde05936a314586f1bb1f19f3d5dcf47a7ef00933fd625",
+        "exit_code": 0,
+        "passed": true
+      }
+    ],
+    "full_engine_startup": {
+      "live_pid_unchanged": true,
+      "linux_regressions": [
+        {
+          "name": "finish087_tests",
+          "sha256": "90da5695c4df56d6632754011aad60171289260f875162c59f205aaf5de80982",
+          "exit_code": 0,
+          "passed": true
+        },
+        {
+          "name": "finish087_bridge_tests",
+          "sha256": "0beafeef30d3ce1335cbed77bad85f475309fda034280c9414517bf1eb111f87",
+          "exit_code": 0,
+          "passed": true
+        },
+        {
+          "name": "prealpha_native_tests",
+          "sha256": "d89a1ed4ee66206d53d9fa46c03b1fd99b199a0376a271d6022748d9218b9ad5",
+          "exit_code": 0,
+          "passed": true
+        },
+        {
+          "name": "nav_recovery_tests",
+          "sha256": "28da97a5d8b6b12e3702a0fc189b34da6c5e60e3e33b81a3765ecf8b4ff111e8",
+          "exit_code": 0,
+          "passed": true
+        },
+        {
+          "name": "lg_style_tests",
+          "sha256": "70ee695f3697a589f514b0af6edced821eeac8f863b86a2facfde48849a9ae58",
+          "exit_code": 0,
+          "passed": true
+        },
+        {
+          "name": "combo_policy_tests",
+          "sha256": "0989ed8ca643597dea03c2612e060e606cb021ccb5c2db4e8659fe7091a436b9",
+          "exit_code": 0,
+          "passed": true
+        },
+        {
+          "name": "item_arrival_tests",
+          "sha256": "daa31e02d441ca14cefde05936a314586f1bb1f19f3d5dcf47a7ef00933fd625",
+          "exit_code": 0,
+          "passed": true
+        }
+      ],
+      "results": {
+        "baseline": {
+          "exit_code": -9,
+          "seconds": 12.1,
+          "native_control_installed": true,
+          "damage_observer_installed": true,
+          "python_initialized": true,
+          "python_plugin_loaded": true,
+          "redis_read_ok": true,
+          "native_ready": false
+        },
+        "candidate": {
+          "exit_code": -9,
+          "seconds": 12.2,
+          "native_control_installed": true,
+          "damage_observer_installed": true,
+          "python_initialized": true,
+          "python_plugin_loaded": true,
+          "redis_read_ok": true,
+          "native_ready": true
+        }
+      }
+    },
+    "engine_probe_teardown": "Both isolated children stopped by the harness after about 12 seconds; exit -9 is expected cleanup.",
+    "first_takeoff_and_acceleration": "Primary classic-physics model regressions; real-owner movement acceptance remains pending."
+  },
+  "deployment": {
+    "backup": "/root/pracc-movement-28031-20261210T191536517411Z-b6679c0aa7c6",
+    "baseUnitAndVoiceBaseUnchanged": true,
+    "changedAuthorityFiles": [
+      "/var/lib/pracc-psyz/28031/baseq3/role-hvb.cfg",
+      "/etc/systemd/system/pracc-psyz@28031.service.d/zz-owner-voice-base.conf"
+    ],
+    "changedReleaseFiles": [
+      "native/minqlx_psyz_f01b_transport.so",
+      "plugins/pracc_psyz_training.py",
+      "plugins/pracc_psyz_identity.py"
+    ],
+    "databaseInodePreserved": true,
+    "databaseRestored": false,
+    "finishedUtc": "2026-12-10T19:16:26.345068+00:00",
+    "host": "152.228.120.208",
+    "nativeSha256": "b6679c0aa7c615901830bc1370e4b00123ef6d82e2f4294169c22f504349ee7a",
+    "newRelease": "/opt/pracc-psyz/releases/movement-20261210T191536517411Z-b6679c0aa7c6-hvb28031",
+    "other23EnginesUnchanged": true,
+    "port": 28031,
+    "previousNativeSha256": "7707f4684ae5fa9b34e3cb7a4e4cabc90f2267ac2d12be5943a0da07932b7d6e",
+    "readiness": {
+      "engine": {
+        "exe": "/opt/praccroom-msk/game/qzeroded.x64",
+        "pid": 3799350,
+        "port": 28031,
+        "ppid": 3799337,
+        "startTicks": 56992287
+      },
+      "nativeMapped": true,
+      "nativeSha256": "b6679c0aa7c615901830bc1370e4b00123ef6d82e2f4294169c22f504349ee7a",
+      "plugins": {
+        "displayVersion": "v2.0.8",
+        "nativeBuild": "F01-C+SpawnTraining-pilot",
+        "nativeReady": true,
+        "trainingMode": false
+      },
+      "roster": {
+        "bots": 1,
+        "classificationDiagnostics": [
+          {
+            "addressIsBot": true,
+            "nameMatchesExpectedPsyz": true,
+            "pingFieldClass": "numeric",
+            "pingIsZero": true,
+            "steamIdIsZero": false
+          }
+        ],
+        "clients": 1,
+        "diagnosticTailFields": [
+          "lastmsg",
+          "address",
+          "qport",
+          "rate",
+          "steamid"
+        ],
+        "humans": 0,
+        "map": "bloodrun",
+        "psyzBots": 1,
+        "source": "current_unix_console_status_from_new_log_offset"
+      },
+      "runtimeFlagsUnchanged": true
+    },
+    "restartedUnits": [
+      "pracc-psyz@28031.service"
+    ],
+    "status": "deployed_verified"
+  },
+  "external": {
+    "a2s_received": true,
+    "map": "bloodrun",
+    "players": 1,
+    "maximum_clients": 3,
+    "bots": 1,
+    "password_required": false
+  },
+  "limitations": [
+    "Only verified short-corridor V2 strafe is corrected; stock combat aim is unchanged.",
+    "Generic stock AAS jumps during a grounded Rail attack cannot be distinguished without a verified reachability sensor; route RJ/TP and airborne state have priority.",
+    "No claim of all-map acceleration, human input fidelity, measured Elo or completed owner-duel acceptance."
+  ],
+  "owner_duel_acceptance": "pending",
+  "private_values_exported": false
+}

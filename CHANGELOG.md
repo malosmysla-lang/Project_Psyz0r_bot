@@ -1,3 +1,19 @@
+# 2026-12-10 — bounded strafe continuity and grounded Rail combat fix
+
+Remove the 300ms side/yaw oscillation and self-cancellation of accepted strafe
+commands; turn by actual frame time and preserve world wish/full CmdScale through
+camera reprojection, takeoff and Spin. Correct the V2 air-angle boundary at320UPS.
+Suppress positive grounded Rail upmove only during attack/recent combat cooldown;
+accepted RJ/TP and airborne state retain priority. Aim policy is unchanged.
+
+Built from the verified Dec10 training native source, changing only psyz_v2.h;
+retain training/FF/voice/identity and displayv2.0.8. MSVC19/19, Python188/188,
+executed Linux7/7, isolated baseline/candidate engine startup passed. Install only
+empty BIG28031 after new backup and countdown. Mapped native b6679c0aa7c6…, training
+ready, one bot, external A2S and23 unchanged other engines verified. Gameplay
+acceptance remains pending. [Details](docs/MOVEMENT_FIX_20261210_RU.md) and
+[receipt](docs/training/MOVEMENT_FIX_20261210.json).
+
 # 2026-12-10 — offline match review and recorded movement-command export
 
 Reconcile 65 demo-match records, 11 saved owner server matches and the overlapping

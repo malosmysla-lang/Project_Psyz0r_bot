@@ -205,6 +205,141 @@ static void v2_f01c_regressions(){
  progress.tp_picked=22001;Psyz_V2TPMove(&world[0],&progress,22001);
  check(!progress.tp_active && progress.target<0 && !progress.banned[201],"Confirmed TP pickup releases route without a failure ban");
 }
+static float v2_command_yaw(){return (client.pers.cmd.angles[1]+client.ps.delta_angles[1])*360.f/65536.f;}
+static float v2_physics_wish(const usercmd_t &cmd,const playerState_t &ps){
+ // Independent PM_CmdScale calculation from the primary bg_pmove.c model.
+ float f=cmd.forwardmove,r=cmd.rightmove,u=cmd.upmove;
+ float total=sqrtf(f*f+r*r+u*u),maximum=fmaxf(fmaxf(fabsf(f),fabsf(r)),fabsf(u));
+ if(total==0)return 0;
+ float yaw=(cmd.angles[1]+ps.delta_angles[1])*.00009587379924f;
+ float x=f*cosf(yaw)+r*sinf(yaw),y=f*sinf(yaw)-r*cosf(yaw);
+ return hypotf(x,y)*320*maximum/(127*total);
+}
+static void v2_strafe_world(float speed){
+ reset();enabled.integer=0;v2var.integer=v2strafe.integer=1;
+ memcpy(client.ps.origin,psyz_routes[11].points[0].p,12);
+ client.ps.velocity[0]=speed;client.pers.cmd.forwardmove=127;
+ client.ps.weapon=7;client.pers.cmd.weapon=7;
+}
+static void v2_movement_continuity_regressions(){
+ v2_strafe_world(320);client.pers.cmd.serverTime=0;Psyz_V2Move(&world[0]);
+ check(!psyz_v2[0].strafe_until && client.pers.cmd.angles[1]==0,"Clock origin zero earns no fictitious initial view budget");
+ // Echo our diagonal/yaw on one run, feed a fresh straight stock command on
+ // the other. The latter isolates the former 90-degree flips at 300ms.
+ for(int fresh=0;fresh<2;fresh++){
+  v2_strafe_world(320);float previous=0;
+  for(int frame=0;frame<=40;frame++){
+   client.pers.cmd.serverTime=20000+frame*25;client.ps.groundEntityNum=frame%8==0?1022:1023;
+   if(fresh){client.pers.cmd.forwardmove=127;client.pers.cmd.rightmove=0;client.pers.cmd.angles[1]=0;}
+   Psyz_V2Move(&world[0]);auto &s=psyz_v2[0];float yaw=v2_command_yaw();
+   check(s.strafe_since==20000 && s.strafe_until==21800 && s.strafe_beat==1,"Sequential diagonal/camera output and 300ms boundaries cannot restart or flip a valid strafe leg");
+   check(fabsf(Psyz_Angle(yaw-previous))<=6.012f,"Navigation strafe camera is bounded to 240 degrees per real second");
+   float a=yaw*.01745329252f,x=client.pers.cmd.forwardmove*cosf(a)+client.pers.cmd.rightmove*sinf(a);
+   float y=client.pers.cmd.forwardmove*sinf(a)-client.pers.cmd.rightmove*cosf(a);
+   float wish=(Psyz_V2AirYaw(0,1,320,25)-45)*.01745329252f;
+   check(x>0 && fabsf((y*cosf(wish)-x*sinf(wish))/hypotf(x,y))<.012f,"Limited camera turn retains the intended air-acceleration world wish at speed320");
+   check(abs(client.pers.cmd.forwardmove)>=126 || abs(client.pers.cmd.rightmove)>=126,"Reprojection retains QL max-axis command scale throughout the leg");
+   int ground=client.ps.groundEntityNum!=1023;
+   float expected=ground?320*sqrtf(2.f/3.f):320;
+   check(fabsf(v2_physics_wish(client.pers.cmd,client.ps)-expected)<1.6f,"Three-axis PM_CmdScale preserves the ideal horizontal takeoff and airborne wish speeds");
+   check(ground?(client.pers.cmd.upmove>=90 && client.pers.cmd.upmove<=127):client.pers.cmd.upmove==0,"Owned takeoff stays beyond the engine jump threshold and releases upmove in flight");
+   previous=client.ps.viewangles[1]=yaw;
+  }
+  usercmd_t duplicate=client.pers.cmd;Psyz_V2Move(&world[0]);
+  check(!memcmp(&duplicate,&client.pers.cmd,sizeof(duplicate)),"Same-timestamp continuation changes neither view nor world wish");
+  client.pers.cmd.serverTime+=25;client.pers.cmd.forwardmove=client.pers.cmd.rightmove=0;
+  Psyz_V2Move(&world[0]);
+  check(!psyz_v2[0].strafe_until && client.pers.cmd.forwardmove==0 && client.pers.cmd.rightmove==0,"A fresh stock stop reclaims movement immediately");
+ }
+ v2_strafe_world(520);Psyz_V2Move(&world[0]);
+ float yaw=v2_command_yaw(),a=yaw*.01745329252f;
+ float x=client.pers.cmd.forwardmove*cosf(a)+client.pers.cmd.rightmove*sinf(a);
+ float y=client.pers.cmd.forwardmove*sinf(a)-client.pers.cmd.rightmove*cosf(a);
+ check(fabsf(520*x/hypotf(x,y)-312)<2,"Camera smoothing retains the air-strafe acceleration projection at high speed");
+ for(float speed: {321.f,340.f,400.f,700.f})for(int elapsed: {0,10,25,100})for(int beat: {-1,1}){
+  check(fabsf(Psyz_V2AirYaw(0,beat,speed,elapsed)-Psyz_StrafeViewYaw(0,beat,speed,elapsed))<.001f,"V2 boundary correction preserves the existing air formula above320");
+ }
+ // One synthetic straight-air physics step uses the existing controller's
+ // assumptions: wishspeed320, air acceleration1, dt25ms. No live result implied.
+ auto air_step=[](float wish_yaw){
+  float angle=wish_yaw*.01745329252f,wx=cosf(angle),wy=sinf(angle);
+  float available=fmaxf(0,320-320*wx),accelerate=fminf(8,available);
+  return hypotf(320+wx*accelerate,wy*accelerate);
+ };
+ float old_wish=Psyz_StrafeViewYaw(0,1,320,25)-45,new_wish=Psyz_V2AirYaw(0,1,320,25)-45;
+ check(fabsf(air_step(old_wish)-320)<.001f && air_step(new_wish)>327,"At320 the old straight wish plateaus while corrected projection accelerates in a25ms air step");
+ check(fabsf(320*cosf(new_wish*.01745329252f)-312)<.01f,"Nominal run speed receives the same useful312 acceleration projection");
+ client.pers.cmd.serverTime+=25;client.pers.cmd.forwardmove=127;client.pers.cmd.rightmove=0;client.pers.cmd.angles[1]=16384;
+ Psyz_V2Move(&world[0]);
+ check(!psyz_v2[0].strafe_until && client.pers.cmd.angles[1]==16384,"A fresh stock corner turn is not mistaken for our own camera output");
+ v2_strafe_world(320);Psyz_V2Move(&world[0]);
+ for(int elapsed: {10,50,0,100,25}){
+  float previous=v2_command_yaw();client.pers.cmd.serverTime+=elapsed;Psyz_V2Move(&world[0]);
+  check(psyz_v2[0].strafe_since==20000 && fabsf(Psyz_Angle(v2_command_yaw()-previous))<=240.f*elapsed/1000.f+.012f,"Variable frame times and duplicate commands retain continuity with a real elapsed-time view budget");
+ }
+ client.pers.cmd.serverTime+=101;Psyz_V2Move(&world[0]);
+ check(!psyz_v2[0].strafe_until,"A long command gap releases old diagonal ownership instead of continuing a stale burst");
+ v2_strafe_world(320);Psyz_V2Move(&world[0]);client.pers.cmd.serverTime+=25;
+ client.pers.cmd.buttons=1;client.pers.cmd.upmove=127;client.ps.weaponTime=0;
+ Psyz_V2Move(&world[0]);
+ check(!psyz_v2[0].strafe_until && client.pers.cmd.upmove==0,"First grounded Rail attack cancels the old strafe leg before a gratuitous hop");
+ // Preserve the established 950ms spin template and its world wish while
+ // latching the final post-spin command for next-frame strafe ownership.
+ v2_strafe_world(400);v2lab.integer=v2spin.integer=v2spinprobe.integer=1;portvar.integer=27962;
+ for(int frame=0;frame<=39;frame++){
+  client.pers.cmd.serverTime=20000+frame*25;client.ps.groundEntityNum=frame%8==0?1022:1023;
+  Psyz_V2Move(&world[0]);Psyz_V2Spin(&world[0]);
+  check(psyz_v2[0].strafe_since==20000 && psyz_v2[0].strafe_until==21800,"Post-spin command reprojection remains owned by the same strafe leg");
+  float view=v2_command_yaw(),r=view*.01745329252f;
+  float wx=client.pers.cmd.forwardmove*cosf(r)+client.pers.cmd.rightmove*sinf(r);
+  float wy=client.pers.cmd.forwardmove*sinf(r)-client.pers.cmd.rightmove*cosf(r);
+  float wish=(Psyz_StrafeViewYaw(0,1,400,25)-45)*.01745329252f;
+  check(fabsf((wy*cosf(wish)-wx*sinf(wish))/hypotf(wx,wy))<.02f,"Combined navigation and 360 preserve the physical world wish");
+  check(abs(client.pers.cmd.forwardmove)>=125 || abs(client.pers.cmd.rightmove)>=125,"Combined 360 retains the command scale");
+  float expected=frame%8==0?320*sqrtf(2.f/3.f):320;
+  if(fabsf(v2_physics_wish(client.pers.cmd,client.ps)-expected)>=2.f)std::cerr<<"spin takeoff frame="<<frame<<" cmd="<<(int)client.pers.cmd.forwardmove<<","<<(int)client.pers.cmd.rightmove<<","<<(int)client.pers.cmd.upmove<<" speed="<<v2_physics_wish(client.pers.cmd,client.ps)<<" expected="<<expected<<'\n';
+  check(fabsf(v2_physics_wish(client.pers.cmd,client.ps)-expected)<2.f,"A takeoff during the 360 also preserves full three-axis horizontal wish speed");
+  check(frame%8==0?client.pers.cmd.upmove>=10:client.pers.cmd.upmove==0,"The 360 preserves jump intent at landings and never requests a jump in flight");
+  client.ps.viewangles[1]=view;
+ }
+ check(!psyz_v2[0].spin_start,"The existing owner 360 still completes after950ms");
+ for(int up: {9,10,127,-127})for(int diagonal: {0,1})for(int direction: {-1,1}){
+  reset();enabled.integer=0;v2var.integer=v2lab.integer=v2spin.integer=v2spinprobe.integer=1;portvar.integer=27962;
+  client.ps.velocity[0]=400;client.pers.cmd.forwardmove=127;client.pers.cmd.rightmove=diagonal?127:0;client.pers.cmd.upmove=(signed char)up;
+  auto &spin=psyz_v2[0];spin.spin_start=20000;spin.spin_yaw=direction*45.f;
+  float before=v2_physics_wish(client.pers.cmd,client.ps);Psyz_V2Spin(&world[0]);
+  check((client.pers.cmd.upmove>=10)==(up>=10),"Three-axis spin scaling does not create or remove a jump at the engine threshold");
+  if(abs(up)==127)check(fabsf(v2_physics_wish(client.pers.cmd,client.ps)-before)<2,"Axis-aligned and diagonal spin preserve full CmdScale with takeoff and crouch commands");
+ }
+ // Weapon ownership is concrete: actual Rail plus selected Rail. Only attack
+ // or its recent combat cooldown may block a grounded takeoff.
+ reset();enabled.integer=0;v2var.integer=1;client.ps.weapon=7;client.pers.cmd.weapon=7;
+ client.pers.cmd.upmove=127;client.ps.weaponTime=900;Psyz_V2Move(&world[0]);
+ check(client.pers.cmd.upmove==127,"Rail cooldown without an observed combat window does not ban navigation jumps");
+ for(int frame=1;frame<=4;frame++){
+  client.pers.cmd.serverTime=20000+frame*25;client.pers.cmd.upmove=127;client.pers.cmd.buttons=frame==1?1:0;
+  client.ps.weaponTime=frame==1?0:900;Psyz_V2Move(&world[0]);
+  check(client.pers.cmd.upmove==0,"Grounded Rail attack and subsequent verified combat cooldown suppress repeated hops");
+ }
+ client.pers.cmd.serverTime=20726;client.pers.cmd.upmove=127;Psyz_V2Move(&world[0]);
+ check(client.pers.cmd.upmove==127,"Stock navigation jump is restored after the bounded combat window");
+ client.ps.groundEntityNum=1023;client.pers.cmd.serverTime+=25;client.pers.cmd.upmove=127;client.pers.cmd.buttons=1;
+ client.ps.velocity[2]=250;Psyz_V2Move(&world[0]);
+ check(client.pers.cmd.upmove==127 && client.ps.velocity[2]==250,"Airborne Rail and physical knockback are never forced to land");
+ client.ps.groundEntityNum=1022;client.ps.weapon=6;client.pers.cmd.serverTime+=25;client.pers.cmd.upmove=127;
+ Psyz_V2Move(&world[0]);check(client.pers.cmd.upmove==127,"A pending switch to Rail does not suppress another actual weapon's jump");
+ reset();enabled.integer=0;v2var.integer=1;client.ps.weapon=7;client.pers.cmd.weapon=7;client.ps.weaponTime=500;
+ Psyz_V2Move(&world[0]);client.pers.cmd.serverTime+=25;world[0].health-=10;client.pers.cmd.upmove=127;
+ Psyz_V2Move(&world[0]);
+ check(client.pers.cmd.upmove==0 && psyz_v2[0].damage_at==20025,"Fresh incoming damage also bounds grounded Rail hops during native cooldown without an attack button");
+ // Explicit AAS TP jump keeps priority even while Rail is selected and firing.
+ v2_route_world();client.ps.weapon=7;client.pers.cmd.weapon=7;client.pers.cmd.buttons=1;client.ps.weaponTime=900;
+ auto &tp=psyz_v2[0];tp.target=201;tp.tp_active=1;tp.tp_since=20000;
+ int point=0;while(!psyz_v2_tp_points[point].jump)point++;
+ tp.tp_point=point;memcpy(client.ps.origin,psyz_v2_tp_points[point].p,12);client.ps.velocity[0]=-320;
+ Psyz_V2Move(&world[0]);
+ check(client.pers.cmd.upmove==127 && tp.tp_point==point+1,"Accepted TP normal-jump link takes priority over grounded Rail combat suppression");
+}
 int main(){try{
  target_jump();Psyz_PreAlphaMove(&world[0]);
  check(psyz_rj==0 && psyz_rj_phase==2 && psyz_rj_landed_higher,"Higher landing alone cannot complete the target-resource route");
@@ -499,7 +634,7 @@ int main(){try{
  const auto &corridor=psyz_routes[11];memcpy(client.ps.origin,corridor.points[0].p,12);client.pers.cmd.forwardmove=127;
  Psyz_V2Move(&world[0]);check(psyz_v2[0].strafe_phase==1 && client.pers.cmd.upmove==0,"V2 prepares a circle start in a recorded straight corridor");
  client.pers.cmd.serverTime+=375;client.ps.velocity[0]=340;client.pers.cmd.angles[1]=0;client.pers.cmd.forwardmove=127;client.pers.cmd.rightmove=0;
- Psyz_V2Move(&world[0]);check(client.pers.cmd.upmove==127 && psyz_v2[0].strafe_jumps==1,"Prepared V2 ground acceleration leads to the first jump");
+ Psyz_V2Move(&world[0]);check(client.pers.cmd.upmove>=10 && psyz_v2[0].strafe_jumps==1,"Prepared V2 ground acceleration leads to the first fixed-height jump");
  client.pers.cmd.serverTime+=25;client.ps.groundEntityNum=1023;client.pers.cmd.angles[1]=0;client.pers.cmd.forwardmove=127;client.pers.cmd.rightmove=0;
  Psyz_V2Move(&world[0]);check(client.pers.cmd.upmove==0,"V2 releases jump during flight");
  // A whole observed camera turn must retain the world wish direction and
@@ -527,5 +662,6 @@ int main(){try{
  check(client.pers.cmd.upmove==0,"TP normal jump releases upmove in flight");
  Psyz_V2TPMove(&world[0],&tp,tp.tp_since+16001);check(!tp.tp_active,"TP route has a finite control budget");
  v2_f01c_regressions();
+ v2_movement_continuity_regressions();
  std::cout<<"Native prealpha and V2 contextual scenarios passed\n";return 0;
  }catch(const std::exception &e){std::cerr<<e.what()<<'\n';return 1;}}
