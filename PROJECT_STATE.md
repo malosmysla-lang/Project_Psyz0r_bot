@@ -1,4 +1,30 @@
-# Current runtime — F01C-test-20261201 / BIG HvB28031
+# 10.12.2026 — match review; runtime evidence is from saved Dec10 snapshots
+
+This checkout's native source is still the earlier F01-C baseline. Separate
+Dec10 server-agent evidence records display family v2.0.8 and the training
+overlay native SHA7707f4684ae5fa9b34e3cb7a4e4cabc90f2267ac2d12be5943a0da07932b7d6e
+on BIG28031. Do not deploy this older checkout over that release wholesale.
+The saved live snapshot is dated Dec10 14:39 MSK; new SSH attempts timed out
+during banner exchange, so present online status and training state are unknown.
+
+Completed here: [all available match evidence and movement review](docs/BOT_MATCH_REVIEW_20261210_RU.md),
+65 demo records (53 with intermission, 12 unconfirmed), saved 11 owner server
+games (7 complete, 4 quits), and a local complete HTML table. Pools overlap.
+The Dec10 training-mode implementation intentionally suppresses voluntary combat
+movement without changing aim accuracy; its live on/off client test is pending.
+
+The offline extractor now exports verified protocol91 movement components with
+DLL SHA+ABI+size checks. Owner demo unchanged, 24,540 snapshots read to completion,
+188 Python tests passed. No bot POV was confirmed in the 65-demo review; no raw
+bot commands, OS keys or mouse deltas are claimed from the owner's POV. No
+qualified clean two-jump reference was selected by the existing strict filter.
+
+Next: explicit training status/on/off in a client, comparable clean owner/bot
+movement evidence, then Red control and retaining a late lead. Accuracy targets
+and gameplay changes were not applied during this evidence stage. The following
+F01-C installation record remains historical.
+
+# Historical runtime — F01C-test-20261201 / BIG HvB28031
 
 Installed 01.12.2026 at 12:26 UTC on `152.228.120.208:28031`. Native SHA:
 `67abd5f54ba0b64409cb3f364c0823dc99b836a926c7925a422d1f4781784a6f`.

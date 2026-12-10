@@ -1,3 +1,18 @@
+# 2026-12-10 — offline match review and recorded movement-command export
+
+Reconcile 65 demo-match records, 11 saved owner server matches and the overlapping
+legacy ledger; separate completed games, short clips and human quits. Confirm
+the high recorded LG counters without treating first-fight percentages or mixed
+versions as a calibrated skill level. [Review](docs/BOT_MATCH_REVIEW_20261210_RU.md).
+
+Export protocol91 commandTime/forwardmove/rightmove/upmove using the verified
+UDT 1.3.1 DLL SHA and runtime playerState size. Fix the 16-versus-64-ammo ABI
+ambiguity, keep raw keyboard/mouse/buttons unknown, and preserve existing outputs.
+188/188 Python tests passed; the unchanged owner demo yielded 24,540 snapshots.
+No gameplay/config/server/site change or deployment was performed. Live SSH
+was unavailable; current-build statements are explicitly tied to saved Dec10
+evidence rather than the older F01-C runtime below.
+
 # 2026-12-01 — F01-C owner-test candidate on BIG HvB28031
 
 Finish bounded Red-route ownership and recovery from the preserved F01-C work.

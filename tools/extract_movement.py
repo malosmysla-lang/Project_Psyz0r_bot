@@ -12,6 +12,10 @@ from pathlib import Path
 import struct
 
 I, U, F, P = c.c_int32, c.c_uint32, c.c_float, c.c_void_p
+UDT_DLL_SHA256 = '963f87118a887ddbb36ef9460c5f10319f896e56de38bd649850d28153d31929'
+UDT_DM91_PROTOCOL = 7
+UDT_DM91_PLAYER_SIZE = 492
+COMMAND_OFFSETS = {'commandTime': 0, 'forwardmove': 480, 'rightmove': 484, 'upmove': 488}
 
 class Packed(c.Structure):
     _pack_ = 1
@@ -26,7 +30,38 @@ class PlayerPrefix(Packed):
     _fields_ += [(n, I) for n in ('externalEvent', 'externalEventParm', 'externalEventTime', 'clientNum', 'weapon', 'weaponstate')]
     _fields_ += [('viewangles', F * 3)]
     _fields_ += [(n, I) for n in ('viewheight', 'damageEvent', 'damageYaw', 'damagePitch', 'damageCount')]
-    _fields_ += [('stats', I * 16), ('persistant', I * 16), ('powerups', I * 16), ('ammo', I * 64)]
+    # The distributed 1.3.1 DLL has 16 ammo slots, not the later RTCW source
+    # layout with 64 slots despite its unchanged version string. The DLL hash
+    # and udtGetSizeOfIdPlayerState are both checked before dereferencing this.
+    _fields_ += [('stats', I * 16), ('persistant', I * 16), ('powerups', I * 16), ('ammo', I * 16)]
+    _fields_ += [(n, I) for n in ('generic1', 'loopSound', 'jumppad_ent')]
+    _fields_ += [(n, I) for n in ('doubleJumped', 'jumpTime', 'weaponPrimary', 'crouchTime',
+                                 'crouchSlideTime', 'location', 'fov', 'forwardmove', 'rightmove', 'upmove')]
+
+
+def validate_command_abi(dll_sha256, version, protocol_id, player_size):
+    """Fail closed: a shared version string alone cannot identify UDT's ABI."""
+    if (dll_sha256 != UDT_DLL_SHA256 or version != b'1.3.1' or
+            protocol_id != UDT_DM91_PROTOCOL or player_size != UDT_DM91_PLAYER_SIZE or
+            c.sizeof(PlayerPrefix) != UDT_DM91_PLAYER_SIZE or
+            any(getattr(PlayerPrefix, name).offset != offset for name, offset in COMMAND_OFFSETS.items())):
+        raise RuntimeError('Unverified UDT protocol-91 command ABI; command export blocked')
+
+
+def recorded_game_commands(ps):
+    """Recorded snapshot components, never OS keys, mouse deltas or full usercmd."""
+    values = {}
+    for name in ('forwardmove', 'rightmove', 'upmove'):
+        raw = int(getattr(ps, name))
+        # Protocol 91 writes each component as 8 unsigned network bits into
+        # UDT's s32 slot. Interpret the byte as signed, preserving its raw value.
+        if not 0 <= raw <= 255:
+            raise ValueError('Invalid recorded movement byte: check player state ABI')
+        values[name] = raw - 256 if raw >= 128 else raw
+    return dict(commandTime=int(ps.commandTime), **values,
+                game_command_source='recorded_protocol91_playerstate_snapshot',
+                game_command_raw_u8={name: int(getattr(ps, name)) for name in values},
+                buttons=None, raw_mouse_delta=None, os_keys=None)
 
 class Snapshot(Packed):
     _fields_ = [('mask', c.c_uint8 * 32), ('player', c.POINTER(PlayerPrefix))]
@@ -52,8 +87,15 @@ def extract(demo, output, dll_path):
         raise ValueError('This exporter has only been validated for dm_91')
     if demo.resolve() == output.resolve():
         raise ValueError('Output must not replace the demo')
+    temporary = output.with_suffix(output.suffix + '.tmp')
+    if any(path.exists() for path in (output, output.with_suffix('.summary.json'), temporary)):
+        raise FileExistsError('Choose a new output path; existing exports are preserved')
+    dll_path = dll_path.resolve(strict=True)
+    dll_sha256 = hashlib.sha256(dll_path.read_bytes()).hexdigest()
+    if dll_sha256 != UDT_DLL_SHA256:
+        raise RuntimeError('UDT DLL hash is not validated; command export blocked')
     before = hashlib.sha256(demo.read_bytes()).hexdigest()
-    dll = c.CDLL(str(dll_path.resolve(strict=True)))
+    dll = c.CDLL(str(dll_path))
     init = bind(dll, 'udtInitLibrary', I, [])
     shutdown = bind(dll, 'udtShutDownLibrary', None, [])
     create = bind(dll, 'udtCuCreateContext', P, [])
@@ -62,13 +104,17 @@ def extract(demo, output, dll_path):
     start = bind(dll, 'udtCuStartParsing', I, [P, U])
     parse = bind(dll, 'udtCuParseMessage', I, [P, c.POINTER(Message), c.POINTER(U), c.POINTER(Input)])
     version = bind(dll, 'udtGetVersionString', c.c_char_p, [])
+    player_size = bind(dll, 'udtGetSizeOfIdPlayerState', U, [U])
     magic = bind(dll, 'udtGetUDTMagicNumber', I, [c.POINTER(I), U, I, U, U])
     id_magic = bind(dll, 'udtGetIdMagicNumber', I, [c.POINTER(I), U, I, U, U])
     if init() != 0:
         raise RuntimeError('UDT initialization failed')
-    if version() != b'1.3.1':
+    protocol_id = protocol(str(demo).encode('utf-8'))
+    try:
+        validate_command_abi(dll_sha256, version(), protocol_id, player_size(protocol_id))
+    except Exception:
         shutdown()
-        raise RuntimeError('ABI validated only for UDT 1.3.1')
+        raise
     ctx = create()
     count, segments, maximum_speed, gaps = 0, 0, 0, 0
     game_state_number = 0
@@ -77,10 +123,8 @@ def extract(demo, output, dll_path):
     last_external = None
     event_gaps = 0
     finished = False
-    temporary = output.with_suffix(output.suffix + '.tmp')
     output.parent.mkdir(parents=True, exist_ok=True)
     try:
-        protocol_id = protocol(str(demo).encode('utf-8'))
         if not ctx or start(ctx, protocol_id) != 0:
             raise RuntimeError('UDT could not start parsing')
         with demo.open('rb') as source, temporary.open('w', encoding='utf-8') as target:
@@ -168,10 +212,11 @@ def extract(demo, output, dll_path):
                                pm_type=ps.pm_type, pm_flags=ps.pm_flags, ground_entity=ps.groundEntityNum,
                                speed_xy=speed, snapshot_delta_ms=delta,
                                health=health, armor=armor,
-                               current_weapon_ammo=ps.ammo[ps.weapon] if 0 <= ps.weapon < 64 else None,
+                               current_weapon_ammo=ps.ammo[ps.weapon] if 0 <= ps.weapon < 16 else None,
                                events=decoded_events,
                                observed_pov_pickups=pickups,
                                raw_mouse_or_keys_verified=False)
+                    row.update(recorded_game_commands(ps))
                     target.write(json.dumps(row) + '\n')
                     previous = snap.time, ps.clientNum
                     count += 1
@@ -180,6 +225,8 @@ def extract(demo, output, dll_path):
                     break
         if not count:
             raise ValueError('No player snapshots extracted')
+        if before != hashlib.sha256(demo.read_bytes()).hexdigest():
+            raise RuntimeError('Original demo changed')
         temporary.replace(output)
     finally:
         if ctx:
@@ -192,6 +239,11 @@ def extract(demo, output, dll_path):
     summary = dict(demo=demo.name, demo_sha256=before, unchanged=True, snapshots=count,
                    segments=segments, gaps_over_100ms=gaps, maximum_observed_speed_xy=maximum_speed,
                    parser_finished=finished, raw_mouse_or_keys_verified=False,
+                    recorded_game_command_fields=list(COMMAND_OFFSETS),
+                    game_command_source='recorded_protocol91_playerstate_snapshot',
+                    full_usercmd_stream_available=False, buttons_available=False,
+                    raw_mouse_delta_available=False, os_keys_available=False,
+                    udt_dll_sha256=dll_sha256, udt_playerstate_size=player_size(protocol_id),
                    player_event_ring_missing_events=event_gaps,
                    interpretation='POV/spectated state; segments split on POV/time discontinuity; no routes inferred')
     output.with_suffix('.summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
