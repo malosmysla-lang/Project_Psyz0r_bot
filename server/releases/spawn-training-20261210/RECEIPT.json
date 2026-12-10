@@ -1,0 +1,40 @@
+{
+  "activated_at_msk": "2026-12-10T09:20:18+03:00",
+  "target": "152.228.120.208:28031",
+  "display_version": "v2.0.8",
+  "accepted_v211": false,
+  "native_sha256": "7707f4684ae5fa9b34e3cb7a4e4cabc90f2267ac2d12be5943a0da07932b7d6e",
+  "native_marker": "F01C-spawn-training-pilot-20261210",
+  "compiler": "Zig 0.13.0 LLVM18; x86_64-linux-gnu.2.35; DSO -fno-sanitize=all",
+  "python_abi": "3.10.12",
+  "overlay_files": {
+    "pracc_voice_events.py": "025923e6ccb5d2185c5b05461c58c3add94ee6863eab2e66c8270388fee90bfe",
+    "workshop.py": "f6c412970f7c81f4633af956801a8ece8431157adbc8605fe491b6f9482af77f",
+    "pracc_psyz_training.py": "fbfe9b213bee1f5878cd595fe9449af7f6e53d243c7f461cd654695a74685835",
+    "psyz_training_policy.py": "670d49220889a4bff7a251d9bc7218bd185037f56cb33e146bfdc6839a5b88fa",
+    "pracc_psyz_identity.py": "3bbaed8e001ffe8eecf7248675ea54a6524086f32c7a04da99b4d265a72de216",
+    "pracc_psyz_character_voice.py": "fecd14e69bb03a6a6b3db0948b7e1d7145400b1b4aa255b63c53209e091d79da"
+  },
+  "checks": {
+    "python_training": 26,
+    "python_workshop": 7,
+    "python_audio_preferences": 7,
+    "python_visor_identity": 5,
+    "inherited_native_groups": 7,
+    "native_training_assertions": 65581,
+    "isolated_engine_smoke": true,
+    "mapped_native_verified": true,
+    "same_map_restart_workshop_persistence": true,
+    "external_a2s": {
+      "hostname": "#BOT-Room by nekitz0r | test lab",
+      "map": "bloodrun",
+      "players": 1,
+      "max_players": 3,
+      "bots": 1,
+      "password": false
+    },
+    "database_quick_check": "ok"
+  },
+  "owner_gameplay_audio_acceptance": false,
+  "other_rooms_changed": false
+}

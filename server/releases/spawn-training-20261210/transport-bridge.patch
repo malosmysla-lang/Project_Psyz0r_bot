@@ -1,0 +1,86 @@
+--- a/adapter/native/psyz_control_lab.h
++++ b/adapter/native/psyz_control_lab.h
+@@ -3,6 +3,7 @@
+ #include "psyz_transport_ports.h"
+ #include "psyz_prealpha.h"
+ #define PSYZ_PREALPHA 1
++#include "psyz_spawn_training.h"
+ #include "psyz_stock_goal_observer.h"
+ #include "psyz_live_combat.h"
+ #include "psyz_replay_move.h"
+@@ -28,6 +29,7 @@
+             if(Psyz_PreAlphaEnabled() && ent->client)Psyz_OpeningEnd(ent->client->pers.cmd.serverTime,"death");
+             psyz_goal_target=psyz_active_route=psyz_rj_plan=-1;
+         }
++        Psyz_TrainingCommand(ent);
+         psyz_real_think(ent); return;
+     }
+     usercmd_t *cmd = &ent->client->pers.cmd;
+@@ -44,6 +46,7 @@
+         Psyz_V2Move(ent);
+         Psyz_V2Spin(ent);
+         Psyz_V2CombatProbeCommand(ent);
++        Psyz_TrainingCommand(ent);
+         usercmd_t overlay_command=*cmd;
+         psyz_real_think(ent);
+         if(Psyz_V2Enabled() && previous_weapon>1 && previous_weapon<16 && (overlay_command.buttons&1) && ent->client->ps.ammo[previous_weapon]<previous_ammo){
+@@ -96,7 +99,8 @@
+ }
+ static void Psyz_Install(void) {
+     if (!getenv("PSYZ_CONTROL_LAB")) return;
+-    fprintf(stderr,"PSYZ_BUILD version=F01C-test-20261201 stage=F01-C revision=1 v2_execution=1 target_pickup_verification=1\n");
++    Psyz_TrainingVmReset();
++    fprintf(stderr,"PSYZ_BUILD version=F01C-spawn-training-pilot-20261210 stage=SPAWNTRAIN revision=1 v2_execution=1 target_pickup_verification=1\n");
+     /* Old VM is unloaded here. Reuse only our successful VM-hook slots,
+        leaving permanent engine hooks untouched. Full Python HookVm rewinds
+        its own hooks after installation; our slots must rewind in both builds. */
+@@ -126,4 +130,6 @@
+     int error = Hook(target,Psyz_Think,(void*)&psyz_real_think);
+     if(!error)psyz_vm_hook_count++;
+     fprintf(stderr,"PSYZ_CONTROL install=%d\n",error);
++    psyz_training_command_ready=error==0;
++    if(psyz_training_command_ready && psyz_training_damage_ready && Cvar_Set2)Cvar_Set2("qlx_psyzSpawnTrainingNativeVersion","20261210.1",qtrue);
+ }
+--- a/adapter/native/psyz_live_combat.h
++++ b/adapter/native/psyz_live_combat.h
+@@ -9,8 +9,25 @@
+ static void Psyz_ObserveDamage(gentity_t *target,gentity_t *inflictor,gentity_t *attacker,vec3_t dir,vec3_t point,int damage,int flags,int mod){
+     int before=target?target->health:0;
+     int armor_before=target && target->client?target->client->ps.stats[STAT_ARMOR]:0;
++#ifdef PSYZ_SPAWN_TRAINING_H
++    damage=Psyz_TrainingDamage(target,attacker,damage);
++#endif
+     psyz_damage_original(target,inflictor,attacker,dir,point,damage,flags,mod);
++#ifdef PSYZ_SPAWN_TRAINING_H
++    if(target && target->client && (before>target->health || armor_before>target->client->ps.stats[STAT_ARMOR]))Psyz_TrainingIncoming(target,attacker,damage);
++#endif
+     Psyz_Finish087Hit(target,attacker,before,mod);
++    // Native bridge: legacy Python minqlx has no damage hook. Queue numeric
++    // identifiers only; the plugin validates the current human-vs-bot duel.
++    cvar_t *port=Cvar_FindVar("net_port"),*sensor=Cvar_FindVar("qlx_psyzGauntletSensor");
++    if(port && Psyz_TrainingPort(port->integer) && sensor && sensor->integer==1 &&
++       Psyz_IsOurBot(target) && attacker && attacker->client && !(attacker->r.svFlags&8) &&
++       mod==MOD_GAUNTLET && before>target->health){
++        cvar_t *prefix=Cvar_FindVar("qlx_commandPrefix");
++        char event[128];snprintf(event,sizeof(event),"qlx %spsyz_gauntlet_event %d %d\n",prefix?prefix->string:"!",attacker->s.number,before-target->health);
++        Cbuf_ExecuteText(EXEC_APPEND,event);
++        fprintf(stderr,"PSYZ_GAUNTLET_DAMAGE attacker=%d damage=%d source=actual_hp_loss\n",attacker->s.number,before-target->health);
++    }
+     if(!Psyz_PreAlphaEnabled() || !Psyz_IsOurBot(attacker) || !target || !target->client || target==attacker)return;
+     if(target->health<=0){if(psyz_hit_contact.victim==target->s.number)Psyz_LiveCombatReset();return;}
+     // Только прямой LG/RG hit подтверждает контакт на этой линии выстрела.
+@@ -56,8 +73,14 @@
+ }
+ static void Psyz_InstallDamageObserver(void){
+     static const unsigned char expected[]={0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x55,0x53,0x48,0x89,0xfb};
++#ifdef PSYZ_SPAWN_TRAINING_H
++    psyz_training_damage_ready=0;
++#endif
+     if(!G_Damage || memcmp((void*)G_Damage,expected,sizeof(expected))){fprintf(stderr,"PSYZ_DAMAGE_OBSERVER refused ABI\n");return;}
+     int result=Hook((void*)G_Damage,Psyz_ObserveDamage,(void*)&psyz_damage_original);
+     if(!result)psyz_vm_hook_count++;
++#ifdef PSYZ_SPAWN_TRAINING_H
++    psyz_training_damage_ready=result==0;
++#endif
+     fprintf(stderr,"PSYZ_DAMAGE_OBSERVER install=%d\n",result);
+ }

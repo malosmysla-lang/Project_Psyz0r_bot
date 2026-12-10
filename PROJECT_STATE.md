@@ -1,3 +1,20 @@
+# 2026-12-10 — spawn-training pilot and voice delivery on BIG28031
+
+Default-off owner-opponent coaching: own spawn zone, 1250ms hold, no voluntary
+combat dodge, bot-only damage x0.85 and normal-mode restoration. Once-per-match
+offer at a >=5 lead and >=2 consecutive bot frags. Native role/map/identity
+gates preserve normal play. Fix scoped Redis sound preferences, CS715 mandatory
+Workshop persistence and stock Visor model/head. Display remains v2.0.8;
+v2.1.1 and actual client gameplay/audio acceptance are pending.
+
+Mapped native 7707f4684ae5fa9b34e3cb7a4e4cabc90f2267ac2d12be5943a0da07932b7d6e
+verified on 28031 only. 45 Python tests, 7 inherited native groups, 65,581 native
+assertions and isolated complete-engine smoke passed. Same-map restart retains
+all five Workshop IDs; external A2S and live DB integrity pass. First activation
+failed and rolled back; final new-compiler build passed. No other rooms changed.
+See docs/SPAWN_TRAINING_OWNER_TEST_20261210_RU.md and the source-only versioned
+release. Historical records below remain tied to their original dates.
+
 # 2026-12-10 — FF overlay on BIG HvB28031
 
 Current pilot adds strict damage/control FF and stock-Xaero observer comparison

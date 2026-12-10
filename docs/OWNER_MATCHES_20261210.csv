@@ -1,0 +1,10 @@
+﻿started_msk,port,map,bot_score,human_score,duration_seconds,category,bot_win_native,bot_lose_native,bot_damage,human_damage,max_unanswered_bot_frags,bot_frag_weapons
+2026-12-03T07:37:59+03:00,28032,bloodrun,9,16,600,completed,0,1,3682,3827,4,"{""ROCKET"": 1, ""MACHINEGUN"": 1, ""RAILGUN_HEADSHOT"": 1, ""RAILGUN"": 6}"
+2026-12-03T08:27:45+03:00,28031,bloodrun,1,2,62,human_quit,1,0,356,482,1,"{""ROCKET"": 1}"
+2026-12-03T16:55:15+03:00,28031,bloodrun,-1,3,227,human_quit,1,0,845,1275,0,{}
+2026-12-03T17:15:50+03:00,28032,bloodrun,0,0,2,human_quit,1,0,0,0,0,{}
+2026-12-10T03:24:00+03:00,28032,bloodrun,6,10,600,completed,0,1,3030,3507,2,"{""RAILGUN"": 5, ""ROCKET"": 1}"
+2026-12-10T05:54:35+03:00,28031,bloodrun,9,6,720,completed,1,0,3549,2881,5,"{""ROCKET"": 1, ""RAILGUN"": 8}"
+2026-12-10T06:16:19+03:00,28032,bloodrun,7,8,600,completed,0,1,2748,2571,4,"{""RAILGUN"": 5, ""LIGHTNING"": 1, ""SHOTGUN"": 1}"
+2026-12-10T07:58:41+03:00,28031,bloodrun,1,0,181,human_quit,1,0,627,308,1,"{""LIGHTNING"": 1}"
+2026-12-10T08:24:19+03:00,28031,bloodrun,10,5,600,completed,1,0,3615,2437,7,"{""LIGHTNING"": 1, ""RAILGUN"": 8, ""ROCKET_SPLASH"": 1}"
