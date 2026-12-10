@@ -1,3 +1,12 @@
+# 2026-12-10 — FF overlay on BIG HvB28031
+
+Current pilot adds strict damage/control FF and stock-Xaero observer comparison
+from server/releases/ff-damage-20261210/plugins. Native F01-C SHA and combat
+policy are unchanged; display tag remains owner-selected v2.0.8. The 27 tests
+and a bounded native BvB forfeit/result passed; real human FF/client voice
+acceptance and complete bot-POV analysis remain open. No custom Visor portrait
+or 4K game texture is claimed. Historical state below is preserved.
+
 # Current runtime — F01C-test-20261201 / BIG HvB28031
 
 Installed 01.12.2026 at 12:26 UTC on `152.228.120.208:28031`. Native SHA:

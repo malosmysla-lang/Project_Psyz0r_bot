@@ -1,3 +1,10 @@
+# 2026-12-10 — damage/control FF owner-test overlay
+
+Add the isolated strict-range one-roll FF policy, native result handling,
+colored Psy/z0r chat and owner-only stock Xaero comparison. Native F01-C is
+unchanged. 27 targeted tests; native bot-only forfeit/result verified.
+Human/client acceptance remains open. See docs/FF_DAMAGE_OWNER_TEST_20261210_RU.md.
+
 # 2026-12-01 — F01-C owner-test candidate on BIG HvB28031
 
 Finish bounded Red-route ownership and recovery from the preserved F01-C work.
