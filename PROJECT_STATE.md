@@ -1,3 +1,23 @@
+# Current task — offline hop/RJ/Plasma review; runtime unchanged
+
+Owner reports that bunnyhop is still absent. The reason is verified in code:
+ordinary walking returns to stock AAS before custom-strafe; the latter is
+restricted to explicit empty-LAB probes. This task does not enable it or deploy
+another runtime. New source is an offline analysis tool only.
+
+Reanalyzed2313 unique Red windows from259 demos/17maps, including a fresh full
+owner/Psyz0r duel12.12 11:59:30MSK (8:7, ownerRed13/botRed3). All24523 fresh
+snapshots belong to owner, botPOV0. BloodRun owner references include3 fast
+PG ascents; fresh game has4 fast RL ascents, all under2s. Preserve these apart
+from the2–4s band. Shot+damage+impulse does not prove self-damage ownership;
+causally confirmed success count remains unknown, not zero actual successes.
+
+Offline tool16/16 and full Python204/204 pass. Next owner records3 games with
+HUD and optional synchronized video; games1–2 for fitting, game3 held out.
+No mouse-device input can be recovered from arrows alone. No claim of learned
+controller or accepted2.0. [Report](docs/RED_CHAINS_AND_HOPS_20261212_RU.md),
+[receipt](docs/training/RED_CHAINS_20261212.json).
+
 # Current runtime — walking rewrite12.12 on BIG28031
 
 Owner rejected b667 walking for jerking/stalls. A replacement walking candidate

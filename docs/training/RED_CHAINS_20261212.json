@@ -1,0 +1,479 @@
+{
+  "schema_version": 1,
+  "reviewed_utc": "2026-12-12T10:52:07.498215+00:00",
+  "task": "offline_red_chain_hop_reanalysis",
+  "runtime_changed": false,
+  "owner_wording": "self-damage then own Red within2-4seconds",
+  "analysis_bands_ms": {
+    "fast": [
+      0,
+      1999
+    ],
+    "separate_2_4": [
+      2000,
+      4000
+    ]
+  },
+  "owner_confirmed_2s_minimum": false,
+  "weapon_wording": {
+    "rocket_launcher_id": 5,
+    "plasma_gun_id": 8,
+    "railgun_id": 7,
+    "RG_means_RL_owner_clarification_pending": true
+  },
+  "source_demo_count": 259,
+  "source_red_window_count": 2313,
+  "map_count": 17,
+  "previous_duplicate_windows_excluded": 37,
+  "source_originals_unchanged": true,
+  "source_manifest_sha256": "11bea2bac3100261248e20ced1f7b640147265ef04eace2aa73d954e2879c39f",
+  "full_analysis_sha256": "3877ac605dd2f4bf0201e24653a319c03e6ffe665aebfae5ddc2fa4a8ffcb2dc",
+  "source_code_sha256": {
+    "tools/review_red_chains.py": "2c7d2d389fa8da66c9f293f4309f83eb90cd20d80b468e4eba37d76e54cecb16",
+    "tests/test_red_chains.py": "fdaa9a02b37f08cd8b64f8b72b0570c369b9da3e82ffb8f42e35f9998f870080"
+  },
+  "aggregate": {
+    "all_maps": {
+      "observed_red_windows": 2313,
+      "classifications": {
+        "no_qualifying_jump_chain": 1604,
+        "unverified_boost_red_2_4s": 42,
+        "faster_than_2s_chain": 390,
+        "red_outside_eligible_normal_pm": 270,
+        "later_than_4s_chain": 7
+      },
+      "strict_2_4_by_weapon": {
+        "5": 41,
+        "8": 1
+      },
+      "strict_2_4_ascent_by_weapon": {
+        "5": 29
+      },
+      "confirmed_causal_chains": 0
+    },
+    "by_map": {
+      "aerowalk": {
+        "observed_red_windows": 202,
+        "classifications": {
+          "no_qualifying_jump_chain": 113,
+          "faster_than_2s_chain": 86,
+          "unverified_boost_red_2_4s": 2,
+          "later_than_4s_chain": 1
+        },
+        "strict_2_4_by_weapon": {
+          "5": 2
+        },
+        "strict_2_4_ascent_by_weapon": {
+          "5": 2
+        },
+        "confirmed_causal_chains": 0
+      },
+      "battleforgedblue": {
+        "observed_red_windows": 34,
+        "classifications": {
+          "no_qualifying_jump_chain": 33,
+          "unverified_boost_red_2_4s": 1
+        },
+        "strict_2_4_by_weapon": {
+          "5": 1
+        },
+        "strict_2_4_ascent_by_weapon": {
+          "5": 1
+        },
+        "confirmed_causal_chains": 0
+      },
+      "bloodcovenant": {
+        "observed_red_windows": 12,
+        "classifications": {
+          "no_qualifying_jump_chain": 11,
+          "unverified_boost_red_2_4s": 1
+        },
+        "strict_2_4_by_weapon": {
+          "5": 1
+        },
+        "strict_2_4_ascent_by_weapon": {},
+        "confirmed_causal_chains": 0
+      },
+      "bloodrun": {
+        "observed_red_windows": 1196,
+        "classifications": {
+          "no_qualifying_jump_chain": 657,
+          "unverified_boost_red_2_4s": 19,
+          "faster_than_2s_chain": 248,
+          "red_outside_eligible_normal_pm": 270,
+          "later_than_4s_chain": 2
+        },
+        "strict_2_4_by_weapon": {
+          "5": 18,
+          "8": 1
+        },
+        "strict_2_4_ascent_by_weapon": {
+          "5": 14
+        },
+        "confirmed_causal_chains": 0
+      },
+      "bloodrun_duel": {
+        "observed_red_windows": 12,
+        "classifications": {
+          "no_qualifying_jump_chain": 7,
+          "faster_than_2s_chain": 4,
+          "unverified_boost_red_2_4s": 1
+        },
+        "strict_2_4_by_weapon": {
+          "5": 1
+        },
+        "strict_2_4_ascent_by_weapon": {
+          "5": 1
+        },
+        "confirmed_causal_chains": 0
+      },
+      "bloodrunintel": {
+        "observed_red_windows": 236,
+        "classifications": {
+          "no_qualifying_jump_chain": 179,
+          "faster_than_2s_chain": 50,
+          "unverified_boost_red_2_4s": 5,
+          "later_than_4s_chain": 2
+        },
+        "strict_2_4_by_weapon": {
+          "5": 5
+        },
+        "strict_2_4_ascent_by_weapon": {
+          "5": 5
+        },
+        "confirmed_causal_chains": 0
+      },
+      "campgroundsintel": {
+        "observed_red_windows": 19,
+        "classifications": {
+          "no_qualifying_jump_chain": 19
+        },
+        "strict_2_4_by_weapon": {},
+        "strict_2_4_ascent_by_weapon": {},
+        "confirmed_causal_chains": 0
+      },
+      "cure": {
+        "observed_red_windows": 33,
+        "classifications": {
+          "no_qualifying_jump_chain": 32,
+          "later_than_4s_chain": 1
+        },
+        "strict_2_4_by_weapon": {},
+        "strict_2_4_ascent_by_weapon": {},
+        "confirmed_causal_chains": 0
+      },
+      "dismemberment": {
+        "observed_red_windows": 1,
+        "classifications": {
+          "no_qualifying_jump_chain": 1
+        },
+        "strict_2_4_by_weapon": {},
+        "strict_2_4_ascent_by_weapon": {},
+        "confirmed_causal_chains": 0
+      },
+      "furiousheights": {
+        "observed_red_windows": 80,
+        "classifications": {
+          "no_qualifying_jump_chain": 77,
+          "unverified_boost_red_2_4s": 3
+        },
+        "strict_2_4_by_weapon": {
+          "5": 3
+        },
+        "strict_2_4_ascent_by_weapon": {},
+        "confirmed_causal_chains": 0
+      },
+      "hangar18": {
+        "observed_red_windows": 11,
+        "classifications": {
+          "no_qualifying_jump_chain": 11
+        },
+        "strict_2_4_by_weapon": {},
+        "strict_2_4_ascent_by_weapon": {},
+        "confirmed_causal_chains": 0
+      },
+      "hektik": {
+        "observed_red_windows": 8,
+        "classifications": {
+          "no_qualifying_jump_chain": 8
+        },
+        "strict_2_4_by_weapon": {},
+        "strict_2_4_ascent_by_weapon": {},
+        "confirmed_causal_chains": 0
+      },
+      "lostworld": {
+        "observed_red_windows": 35,
+        "classifications": {
+          "no_qualifying_jump_chain": 34,
+          "unverified_boost_red_2_4s": 1
+        },
+        "strict_2_4_by_weapon": {
+          "5": 1
+        },
+        "strict_2_4_ascent_by_weapon": {
+          "5": 1
+        },
+        "confirmed_causal_chains": 0
+      },
+      "silence": {
+        "observed_red_windows": 34,
+        "classifications": {
+          "no_qualifying_jump_chain": 34
+        },
+        "strict_2_4_by_weapon": {},
+        "strict_2_4_ascent_by_weapon": {},
+        "confirmed_causal_chains": 0
+      },
+      "sinister": {
+        "observed_red_windows": 39,
+        "classifications": {
+          "no_qualifying_jump_chain": 39
+        },
+        "strict_2_4_by_weapon": {},
+        "strict_2_4_ascent_by_weapon": {},
+        "confirmed_causal_chains": 0
+      },
+      "sinisterblue": {
+        "observed_red_windows": 319,
+        "classifications": {
+          "no_qualifying_jump_chain": 309,
+          "unverified_boost_red_2_4s": 7,
+          "later_than_4s_chain": 1,
+          "faster_than_2s_chain": 2
+        },
+        "strict_2_4_by_weapon": {
+          "5": 7
+        },
+        "strict_2_4_ascent_by_weapon": {
+          "5": 5
+        },
+        "confirmed_causal_chains": 0
+      },
+      "toxicity": {
+        "observed_red_windows": 42,
+        "classifications": {
+          "no_qualifying_jump_chain": 40,
+          "unverified_boost_red_2_4s": 2
+        },
+        "strict_2_4_by_weapon": {
+          "5": 2
+        },
+        "strict_2_4_ascent_by_weapon": {},
+        "confirmed_causal_chains": 0
+      }
+    },
+    "bloodrun_owner": {
+      "observed_red_windows": 866,
+      "classifications": {
+        "no_qualifying_jump_chain": 626,
+        "faster_than_2s_chain": 223,
+        "unverified_boost_red_2_4s": 16,
+        "later_than_4s_chain": 1
+      },
+      "strict_2_4_by_weapon": {
+        "5": 15,
+        "8": 1
+      },
+      "strict_2_4_ascent_by_weapon": {
+        "5": 11
+      },
+      "confirmed_causal_chains": 0
+    },
+    "latest_five": {
+      "observed_red_windows": 50,
+      "classifications": {
+        "no_qualifying_jump_chain": 33,
+        "faster_than_2s_chain": 17
+      },
+      "strict_2_4_by_weapon": {},
+      "strict_2_4_ascent_by_weapon": {},
+      "confirmed_causal_chains": 0
+    },
+    "fresh_owner_duel": {
+      "observed_red_windows": 13,
+      "classifications": {
+        "no_qualifying_jump_chain": 9,
+        "faster_than_2s_chain": 4
+      },
+      "strict_2_4_by_weapon": {},
+      "strict_2_4_ascent_by_weapon": {},
+      "confirmed_causal_chains": 0
+    }
+  },
+  "recovered_fast_plasma_ascent_references": [
+    {
+      "demo_sha256": "27854857e5b85f8f356d19bbd1c279f2f6148c80273d7d5e6bd70440ec0ee093",
+      "map": "bloodrun",
+      "actor": "nekitz0r",
+      "red_time_ms": 3692675,
+      "match_elapsed_ms": 76200,
+      "classification": "faster_than_2s_chain",
+      "selected_weapon_ids": [
+        8
+      ],
+      "selected_delays_ms": [
+        725,
+        825
+      ],
+      "height_gain_damage_to_red": 93.346,
+      "ascent_to_red_observed": true,
+      "self_damage_causality_verified": false
+    },
+    {
+      "demo_sha256": "30fafec9566d8f34937249f0707c136d5e56bed8ab27622d0351d6c1e0a58af1",
+      "map": "bloodrun",
+      "actor": "nekitz0r",
+      "red_time_ms": 280100,
+      "match_elapsed_ms": 224950,
+      "classification": "faster_than_2s_chain",
+      "selected_weapon_ids": [
+        8
+      ],
+      "selected_delays_ms": [
+        1050,
+        1150
+      ],
+      "height_gain_damage_to_red": 93.204,
+      "ascent_to_red_observed": true,
+      "self_damage_causality_verified": false
+    },
+    {
+      "demo_sha256": "32699d39cbfb61e4d220ce5b029b9396b9e5e3a54611df835deb11d8e664a7ac",
+      "map": "bloodrun",
+      "actor": "nekitz0r",
+      "red_time_ms": 119025,
+      "match_elapsed_ms": 92000,
+      "classification": "faster_than_2s_chain",
+      "selected_weapon_ids": [
+        8
+      ],
+      "selected_delays_ms": [
+        975,
+        1075
+      ],
+      "height_gain_damage_to_red": 99.483,
+      "ascent_to_red_observed": true,
+      "self_damage_causality_verified": false
+    }
+  ],
+  "fresh_fast_rocket_ascent_references": [
+    {
+      "demo_sha256": "c1021e5afce02cba4288b9f5d3ac0db375d498e6a17000961b43b84065557497",
+      "map": null,
+      "actor": null,
+      "red_time_ms": 1054400,
+      "match_elapsed_ms": 125725,
+      "classification": "faster_than_2s_chain",
+      "selected_weapon_ids": [
+        5
+      ],
+      "selected_delays_ms": [
+        900
+      ],
+      "height_gain_damage_to_red": 139.216,
+      "ascent_to_red_observed": true,
+      "self_damage_causality_verified": false
+    },
+    {
+      "demo_sha256": "c1021e5afce02cba4288b9f5d3ac0db375d498e6a17000961b43b84065557497",
+      "map": null,
+      "actor": null,
+      "red_time_ms": 1261175,
+      "match_elapsed_ms": 332500,
+      "classification": "faster_than_2s_chain",
+      "selected_weapon_ids": [
+        5
+      ],
+      "selected_delays_ms": [
+        1400
+      ],
+      "height_gain_damage_to_red": 98.861,
+      "ascent_to_red_observed": true,
+      "self_damage_causality_verified": false
+    },
+    {
+      "demo_sha256": "c1021e5afce02cba4288b9f5d3ac0db375d498e6a17000961b43b84065557497",
+      "map": null,
+      "actor": null,
+      "red_time_ms": 1293100,
+      "match_elapsed_ms": 364425,
+      "classification": "faster_than_2s_chain",
+      "selected_weapon_ids": [
+        5
+      ],
+      "selected_delays_ms": [
+        1175
+      ],
+      "height_gain_damage_to_red": 104.381,
+      "ascent_to_red_observed": true,
+      "self_damage_causality_verified": false
+    },
+    {
+      "demo_sha256": "c1021e5afce02cba4288b9f5d3ac0db375d498e6a17000961b43b84065557497",
+      "map": null,
+      "actor": null,
+      "red_time_ms": 1480425,
+      "match_elapsed_ms": 551750,
+      "classification": "faster_than_2s_chain",
+      "selected_weapon_ids": [
+        5
+      ],
+      "selected_delays_ms": [
+        1050
+      ],
+      "height_gain_damage_to_red": 119.887,
+      "ascent_to_red_observed": true,
+      "self_damage_causality_verified": false
+    }
+  ],
+  "fresh_owner_demo_sha256": "c1021e5afce02cba4288b9f5d3ac0db375d498e6a17000961b43b84065557497",
+  "fresh_game": {
+    "start_msk": "2026-12-12T11:59:30+03:00",
+    "map": "bloodrun",
+    "owner_score": 8,
+    "bot_score": 7,
+    "owner_red": 13,
+    "bot_red": 3,
+    "owner_mega": 4,
+    "bot_mega": 11,
+    "total_pov_snapshots": 24523,
+    "bot_pov_snapshots": 0,
+    "native_sha_from_demo_verified": false
+  },
+  "fresh_owner_motion": {
+    "active_samples": 23264,
+    "continuous_sample_pairs": 23242,
+    "speed_xy_p50": 333.082,
+    "speed_xy_p95": 448.255,
+    "speed_xy_p99": 525.984,
+    "yaw_rate_abs_deg_s_p50": 19.775,
+    "yaw_rate_abs_deg_s_p95": 354.419,
+    "pitch_rate_abs_deg_s_p50": 5.933,
+    "pitch_rate_abs_deg_s_p95": 65.479,
+    "raw_mouse_or_physical_keys_available": false,
+    "hop_chain_heuristic": {
+      "max_eligible_flight_ms": 1500,
+      "max_grounded_retakeoff_ms": 200,
+      "min_takeoff_vertical_velocity_exclusive": 100
+    },
+    "note": "Snapshot-sampled ground/air transitions; pads or damage can also launch a player. Chains require each observed intervening flight <=1500ms, no low-Vz ledge fall, and retakeoff <=200ms after its own landing; these are heuristics, not proof of bunnyhops. Missing landing samples can hide hops. Rates are camera angles, not mouse deltas.",
+    "jump_compatible_takeoff_count": 190,
+    "rapid_retakeoff_chain_count": 12
+  },
+  "self_damage_causality_verified": false,
+  "actual_causal_success_count": null,
+  "checks": {
+    "offline_unit_tests": "16/16 PASS",
+    "python_suite": "204/204 PASS",
+    "cpp_or_runtime_build_required": false,
+    "original_hashes_before_after": "259/259 match"
+  },
+  "limitations": [
+    "Only cached Red-containing POV windows are in the corpus denominator; not all failed attempts.",
+    "Shot/stack-loss/upward impulse is not independent proof of own damage.",
+    "Descending plasma temporal matches are not accepted as plasma ascent references.",
+    "Fast<2s references are retained, not failed due to a speculative minimum time.",
+    "Movement angles and snapshot commands are not physical mouse or OS keys.",
+    "Training model fitting and three-game owner acceptance have not occurred."
+  ]
+}

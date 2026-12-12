@@ -1,3 +1,18 @@
+# 2026-12-12 — offline Red-chain reanalysis and three-game movement capture
+
+Re-mine2313 deduplicated Red windows from259 demos, preserving fast<2s and
+the2–4s damage-to-pickup band separately. Shot/stack-loss/impulse remains
+unverified self-damage; distinguish descending PG correlations from ascents.
+Recover three fast owner Plasma/Red references and four fast Rocket/Red
+references from a fresh completed owner duel. Confirm that current normal
+navigation returns before the LAB-only custom-strafe controller.
+
+Add an offline analyzer and16 regression tests for timing boundaries, POV/
+death/teleport breaks, plasma dedup, angle wrap and stale-hop chain rejection.
+Python204/204 passed. Document demo+HUD/video collection and held-out game3;
+no server, combat code, movement physics, accuracy or Elo changes.
+[Report](docs/RED_CHAINS_AND_HOPS_20261212_RU.md).
+
 # 2026-12-12 — stock-AAS walking ownership and physical stall recovery
 
 Replace the rejected b667 ordinary-locomotion overlay: stop blind close-item
