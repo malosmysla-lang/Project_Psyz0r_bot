@@ -1,3 +1,24 @@
+# 2026-12-12 — stock-AAS walking ownership and physical stall recovery
+
+Replace the rejected b667 ordinary-locomotion overlay: stop blind close-item
+steering, frozen view and per-callback item-goal churn. Keep normal translation
+and pitch/yaw with stock AAS; explicit RJ/TP and higher-priority guards remain.
+Introduce verified goal leases/completion, per-think physical progress recovery
+and a bounded3s V2 navigation handback, including nearby available items and000
+requests. Preserve experimental strafe/Spin as explicit empty-LAB probes.
+
+CTest19/19, Python188/188, Linux7/7 and paired110s engine runs completed. The
+private baseline did not reproduce the original10s stall: preserve this coverage
+gap rather than label it an A/B pass. Candidate physically escaped its fixture;
+60s installed warmup trace showed1.4s longest within32u window. Owner-duel
+acceptance remains pending. [Report](docs/WALK_REWRITE_20261212_RU.md) and
+[receipt](docs/training/WALK_REWRITE_20261212.json).
+
+Install only empty28031 after backup/countdown. Mapped nativebb72e64b…, training
+ready/off, displayv2.0.8, external A2S and23 unchanged other engines verified.
+Native clock heartbeat500ms preserves FF reader freshness without debug tracing;
+FF probability, aim, voice, physics, DB and site remain unchanged.
+
 # 2026-12-12 — weekly evidence and strict parameter reference
 
 Reconcile calendar-week data (Dec7 00:00 through Dec12 09:13 MSK): nine owner

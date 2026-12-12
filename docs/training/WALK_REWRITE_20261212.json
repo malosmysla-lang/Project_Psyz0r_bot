@@ -1,0 +1,418 @@
+{
+  "stage": "walk-rewrite-20261212",
+  "status": "deployed_verified",
+  "deployed_utc": "2026-12-12T08:44:09.095784+00:00",
+  "host": "152.228.120.208",
+  "port": 28031,
+  "native_sha256": "bb72e64b9219d546cb2d1e66f7cb90fc024af7c746f3bfd0f204ede947d3ea7f",
+  "baseline_native_sha256": "b6679c0aa7c615901830bc1370e4b00123ef6d82e2f4294169c22f504349ee7a",
+  "worker_frozen_sha256": {
+    "psyz_v2.h": "1a105c6600a0c50a33b019366d9a76a18438617a057c1d964c88ad8a6ddd498d",
+    "psyz_v2_walk.h": "5fe4aaabab501aa189600336f6e91ff89768a69fd2c68b3c51c8a2b4fb8f4e04",
+    "psyz_control_lab.h": "d5ddcbde24697813bf280e054b2ad8a99daf78334a42fa79b88ce0764f43a01a"
+  },
+  "runtime_source_sha256": {
+    "commands.c": "ff24486feb840558b35a9b6cfd1bec6c2cb29078cf714fdab763a849f3cfdf05",
+    "common.h": "ad9342a99e33c9f83bf16da71400da84c3a2bd56c70d2eed9176df869cdcc512",
+    "dllmain.c": "7f75dd7e492eafd6d7ae0847149845f04be1a827696ee677590ba92e775c3095",
+    "hooks.c": "4816435a4cac28756c4f2135d440f20867fce883d8c91df396439e645e3f2d28",
+    "maps_parser.c": "9f67c020ce1dd67a95ba59b213b1ab5c7a66677d3892a512f260ada64a11b29f",
+    "maps_parser.h": "f7ccc4248834bd2d321cf46892c6583e5b556ea0c90bfc754e3d9d10f99a249e",
+    "misc.c": "1113ba5daf9b4b7a74a98473f669b32a7d4523d9841c1a8376ff71439a8bc696",
+    "patches.c": "c6de2166c76f77ae7d00bde5dae6d6819320911b8bb57c9b58bf058854ce3a82",
+    "patches.h": "6483c0d558614f3e43bba689858c558d4ed0f3612d36b04b36d5b64422a77ff3",
+    "patterns.h": "6b81122134aa21ac8d7241f80910912a4b5a84f0897f8255a4119e0cf5c26604",
+    "psyz_bloodrun_bank.h": "3255d2259d2ebddda23e599a21a6abfccd93fc14ecc295c1ea7c9de13e9b2f5f",
+    "psyz_combo_policy.h": "fedd508b215130897cdbe4e1a56786f5df34c340c2320c05b1cbedae413ff892",
+    "psyz_compact_openings.h": "59e37e1a704afd4b9e583372ee5c4881f6bb6933c95940b9861c10ede8ead9c1",
+    "psyz_compact_policy.h": "f3eb88c43a249eb7173c19f317de66e66a3bfaec5fe8d6151fa79e22b8ed80cb",
+    "psyz_compact_runtime.h": "651afc5061b2b3f5e3381cd8e43d4e4053f4acb2b152dd028d66a7aa00d0e1f1",
+    "psyz_control_lab.h": "fbb677e7c0cec0fea2279c6746072c940c50ff610f9f9c99c875ba40bbd73d88",
+    "psyz_finish087.h": "1dfb1210280e55f507eda949302e145bfdf14dec83f4ecbe823bb6980c21eb6c",
+    "psyz_finish087_policy.h": "3c94abc5efe686a09f0053a19c696c97d5ce0e3d67ddf7f9a6b17b4ecf268f6d",
+    "psyz_item_arrival.h": "ea5ee2e809eca7d11b8096c0d397c67fca56953210a0d3debd69174eea2d424f",
+    "psyz_item_timing.h": "33926e2c92a63f1837b3003504edb8e93dc1bce2a0ffddac0902567b23495f39",
+    "psyz_lg_style.h": "8707a9c3e367395585d3be1bee1ef32075986aef68dc7513a35a3bef5e52e884",
+    "psyz_live_combat.h": "af8c68c176ec548ecb1d98b023a4d16659bd37f8815cd1f1fa7be6e262b15e81",
+    "psyz_loadout.h": "aec7a1dfb96ce63454468895b498dc9189a34d70534f71549ec6427718717c2f",
+    "psyz_macro.h": "9047af815100694e7a58b32deca9dafc5acc725749a2f8af7a9197121e57977e",
+    "psyz_nav_recovery.h": "a0a4b619870abafb3b5da9ca37532f0b47965b174108c5a09f8e33aec9c4f2c2",
+    "psyz_opening.h": "39c30c82a04b044b77acc350ad3a72dddbdc994703f18ce0c2b30d518cb660fd",
+    "psyz_opening_bank.h": "95892396fc77c8837911f9adb32913e2a920a26f8a3d110e1d39db49decf3e8c",
+    "psyz_prealpha.h": "a71363a79191adb4088633fcfd75df77fc98c82b1ae98fa36e0862a266b25d91",
+    "psyz_red_routes.h": "8c44bb8830ab78416553e6cba4e11324e51717e62f6b1994d1ab00299c7eec1b",
+    "psyz_replay_bank.h": "cd64376df893e4d5a7dcd93a4c986320f083b64fe8e9b4653b938c082f531d2f",
+    "psyz_replay_move.h": "1bb045a1e8ae97c72b352a7658d49fc7972a0c3d8b6c32d814ce25713ff64cc4",
+    "psyz_spawn_training.h": "1a1efcb57f39083bd0a9d75fdb808e985ea202a48307a5b75cfe5a4897ce0eec",
+    "psyz_spawn_training_policy.h": "270efcd06710b38d4eb32e333fa5f05f8238dbc5fb63a3e753723d620a32dd62",
+    "psyz_stock_goal_observer.h": "2213f4c493008977dbcfd29c2cab27c955d9e6bf6fb595bf9edb109c2361ade2",
+    "psyz_transport_ports.h": "7465343f11f37e08065276940e49c54fbf71d08992d74e44c0348c254dc51efe",
+    "psyz_v2.h": "1a105c6600a0c50a33b019366d9a76a18438617a057c1d964c88ad8a6ddd498d",
+    "psyz_v2_lab_probes.h": "1a3b46ebd196bd7d3241fad37d8da0d1261864fadc49d591c390a582ffca140c",
+    "psyz_v2_red_presets.h": "c84f42657ad237d0d9544e92e9edb236efd1346d05a55d56bb695d1461bddb53",
+    "psyz_v2_spin_reference.h": "e31d11032dce2b69e135513f4db2289329ff4328fd4b3e98f6c1121f86c89ccf",
+    "psyz_v2_tp_path.h": "e8c31c88c5f4e14c78414510315615aba245c9ccebb2c4dc1242e01da0d9cc58",
+    "psyz_v2_walk.h": "5fe4aaabab501aa189600336f6e91ff89768a69fd2c68b3c51c8a2b4fb8f4e04",
+    "pyminqlx.h": "21adb5e7a25b5984f41234eca2283017e3a9d1a9ccbf646f9198be3a08944e21",
+    "python_dispatchers.c": "3daeb0741336e598fa2fbf28438b40d4af5b90e9703c26b29883c6170c1496cf",
+    "python_embed.c": "efa58eaecb33a69379ccbed4574165ebe1b9806f457f2ad7fd6feea3f6973078",
+    "quake_common.h": "a922f0d3acda1e44e5f4a1269dc67903f4931b1d7b55e08321de8a12ec5d2648",
+    "simple_hook.c": "b5b2f6bf28d3f555e32299351d54daa0c8b70a5101bbe48dd19196cbb88aa74f",
+    "simple_hook.h": "f73ac7c00e500bbe60959ade81868b3a2b9780cae83dc567fbdf84d21e166e4a",
+    "trampoline.c": "c5f9382d855a4d2e54b33e5107ceacc11a98b59b0932e2ec4924da239e59fab6",
+    "trampoline.h": "0a4e8c4a251c52ccda482fce0fc603ebf4964b782accfdaff84c146bd798e8c5",
+    "HDE/hde32.c": "6b2ceb9e1c2e6e79a62f816716cc13e135d8845f00ab6e649e5076735244d682",
+    "HDE/hde32.h": "c7cfea4e95fd11a9c0ed964a49bd1e2431c7eba9ba773b2553805d39735f6494",
+    "HDE/hde64.c": "f037b316fe01a02a5e25e28d56538d00171b93cafa438832986e3ecceb5d7fd5",
+    "HDE/hde64.h": "331ae32d6397a119383e2608177215c7b95d25b6fae6546ecceb2dcb984cbc37",
+    "HDE/table32.h": "285823a3c2c2f6d427db40525f8c47bf1d4acb83aeb3400ba650172fc84c3955",
+    "HDE/table64.h": "98b281719ce1f20ebb72d0b6a851fbf57d14c11e93b2d50477dd51d65da80678"
+  },
+  "existing_reference_files_byte_identical": 52,
+  "native_existing_files_changed": [
+    "psyz_control_lab.h",
+    "psyz_v2.h"
+  ],
+  "native_new_headers": [
+    "psyz_v2_walk.h"
+  ],
+  "test_source_sha256": "431e2e7dc0f40b12529e3524333b79bd2444ce2422b142b79db5357f96d0f00d",
+  "tests": {
+    "ctest_passed": 19,
+    "ctest_total": 19,
+    "python_passed": 188,
+    "python_total": 188,
+    "linux": {
+      "tests": [
+        {
+          "name": "finish087_tests",
+          "sha256": "888b060fa0ba2779809b1a2baeda69676213b3fe67db706f2547c596ffdd4b5e",
+          "exit_code": 0,
+          "passed": true
+        },
+        {
+          "name": "finish087_bridge_tests",
+          "sha256": "8e1640963b586ff023366d1029c7b130d4ccd2a4a390249cfaddf418f601bb6b",
+          "exit_code": 0,
+          "passed": true
+        },
+        {
+          "name": "prealpha_native_tests",
+          "sha256": "94ca920fd480586340cd95201e7fa31a76cf9142b1a4628b38722ea086572823",
+          "exit_code": 0,
+          "passed": true
+        },
+        {
+          "name": "nav_recovery_tests",
+          "sha256": "075226c280e37abb6a683b349bf683e5560cfee4347ef323314a96bdfb82e023",
+          "exit_code": 0,
+          "passed": true
+        },
+        {
+          "name": "lg_style_tests",
+          "sha256": "c6496e7a04d5d0443afd833d2e057cb4fa4bc359efac9f90cd54bcbc89362b32",
+          "exit_code": 0,
+          "passed": true
+        },
+        {
+          "name": "combo_policy_tests",
+          "sha256": "362ecc9fa4ce620f3e3a2921b26f96d7290f6d636c1883ea78da50eb27d44d5d",
+          "exit_code": 0,
+          "passed": true
+        },
+        {
+          "name": "item_arrival_tests",
+          "sha256": "42148291a2aeba69c457ca5d07719fc71b5ff9596c43f9a4c2577ba267e38703",
+          "exit_code": 0,
+          "passed": true
+        }
+      ],
+      "all_passed": true,
+      "public_game_commands_sent": false
+    },
+    "builder_self_tests": 7,
+    "probe_self_tests": 7,
+    "operator_reused_self_tests": 11,
+    "operator_scope_rejections": 2,
+    "paired_real_engine": {
+      "host": "152.228.120.208",
+      "port": 28031,
+      "readOnlyLive": true,
+      "publicRoomsRestarted": [],
+      "privateLoopback": true,
+      "durationEach": 110,
+      "liveEngineCount": 24,
+      "profileSha256": "9745186d6aac9840252c5963b59599d702e1c871ad0262c433784eaf5af8ce3b",
+      "fixture": "one initial state at >=15s, no forced goal, then unmodified engine physics",
+      "runs": {
+        "baseline": {
+          "native_sha256": "b6679c0aa7c615901830bc1370e4b00123ef6d82e2f4294169c22f504349ee7a",
+          "exit_code": -9,
+          "natural_exit_code": null,
+          "wall_seconds": 118.075,
+          "bot_native_roster_confirmed": true,
+          "measurement_seconds": 110.055,
+          "actual_game_start_event": false,
+          "native_control_installed": true,
+          "python_frame_plugin_ready": true,
+          "fixture": {
+            "elapsed_s": 15.031630569021218,
+            "writes": 1,
+            "position": [
+              170.0,
+              -136.0,
+              48.125
+            ],
+            "health": 180,
+            "armor": 189,
+            "forced_goal": false,
+            "continuous_forcing": false
+          },
+          "physics_observed": {
+            "g_gravity": "800",
+            "g_speed": "320",
+            "timescale": "1",
+            "sv_fps": "40",
+            "pmove_AirControl": "0",
+            "pmove_RampJump": "0",
+            "pmove_CrouchSlide": "0"
+          },
+          "native_walk_trace_rows": 0,
+          "shard128_target_transition_after_fixture": true,
+          "private_readonly_live": true,
+          "angles_api_available": false,
+          "physical_metrics": {
+            "valid_samples": 1540,
+            "observation_seconds": 99.024,
+            "physical_path_units_excluding_large_discontinuities": 25622.491,
+            "net_displacement_units": 622.789,
+            "fixture_escape_seconds": 0.2,
+            "fixture_escape_within_6s": true,
+            "first_death_after_fixture_s": null,
+            "longest_stationary_window_seconds": 2.4,
+            "longest_fixture_stationary_window_seconds": 0,
+            "stationary_windows_over_1_8s": [
+              {
+                "start_s": 107.956404,
+                "duration_s": 2.4,
+                "near_fixture": false
+              }
+            ],
+            "large_discontinuities_or_sampling_gaps": 3
+          },
+          "sample_time_span_seconds": 114.0,
+          "observed_game_states": {
+            "warmup": 1779
+          },
+          "actual_match_tested": false
+        },
+        "candidate": {
+          "native_sha256": "bb72e64b9219d546cb2d1e66f7cb90fc024af7c746f3bfd0f204ede947d3ea7f",
+          "exit_code": -9,
+          "natural_exit_code": null,
+          "wall_seconds": 117.811,
+          "bot_native_roster_confirmed": true,
+          "measurement_seconds": 110.032,
+          "actual_game_start_event": false,
+          "native_control_installed": true,
+          "python_frame_plugin_ready": true,
+          "fixture": {
+            "elapsed_s": 15.034021600033157,
+            "writes": 1,
+            "position": [
+              170.0,
+              -136.0,
+              48.125
+            ],
+            "health": 180,
+            "armor": 189,
+            "forced_goal": false,
+            "continuous_forcing": false
+          },
+          "physics_observed": {
+            "g_gravity": "800",
+            "g_speed": "320",
+            "timescale": "1",
+            "sv_fps": "40",
+            "pmove_AirControl": "0",
+            "pmove_RampJump": "0",
+            "pmove_CrouchSlide": "0"
+          },
+          "native_walk_trace_rows": 550,
+          "shard128_target_transition_after_fixture": false,
+          "private_readonly_live": true,
+          "angles_api_available": false,
+          "physical_metrics": {
+            "valid_samples": 1555,
+            "observation_seconds": 99.0,
+            "physical_path_units_excluding_large_discontinuities": 25660.661,
+            "net_displacement_units": 791.479,
+            "fixture_escape_seconds": 2.224,
+            "fixture_escape_within_6s": true,
+            "first_death_after_fixture_s": null,
+            "longest_stationary_window_seconds": 2.15,
+            "longest_fixture_stationary_window_seconds": 2.15,
+            "stationary_windows_over_1_8s": [
+              {
+                "start_s": 15.034022,
+                "duration_s": 2.15,
+                "near_fixture": true
+              }
+            ],
+            "large_discontinuities_or_sampling_gaps": 4
+          },
+          "sample_time_span_seconds": 113.976,
+          "observed_game_states": {
+            "warmup": 1794
+          },
+          "actual_match_tested": false
+        }
+      },
+      "all_live_engine_identities_unchanged": true,
+      "status": "private_pair_completed",
+      "remote_private_root": "/var/tmp/psyz-walk-probe-20261212T083350843002Z",
+      "baseline_expected_stall_reproduced": false,
+      "candidate_physical_escape_within_6s": true,
+      "paired_physics_equal": true,
+      "comparison": "coverage_gap_baseline_stall_not_reproduced",
+      "scope_limit": "No forced item goal or unverified ABI; a coverage gap is not a passed walking fix. No full combat/route acceptance.",
+      "actual_match_coverage": "not_established_navigation_probe_only; no second bot or allready was issued"
+    },
+    "comparison_passed": false,
+    "coverage_gap_preserved": true,
+    "ff_clock_parser": {
+      "trusted_clock_rows": 221,
+      "existing_ff_parser_accepts_all": true,
+      "native_clock_independent_of_debug_flag": true
+    }
+  },
+  "post_install": {
+    "seconds": 60,
+    "rows": 301,
+    "modes": {
+      "nav": 166,
+      "tp": 135
+    },
+    "physical_path_excluding_teleports_units": 14732.33,
+    "longest_within32u_window_seconds": 1.4,
+    "stationary_windows": [],
+    "recovery_events": 0,
+    "normal_walk_pitch_minmax": [
+      -16.34,
+      67.51
+    ],
+    "normal_walk_nonzero_pitch_rows": 102,
+    "scope": "unopposed warmup; coarse200ms native before-ClientThink snapshots, no owner-duel acceptance",
+    "ff_cursor_after_trace_off": {
+      "cursor_status": "live",
+      "clock_latest_ms": 138075,
+      "coverage_since": 6575,
+      "probability": 0.625,
+      "active": true,
+      "reason": "no_bound_pair"
+    },
+    "trace_restored_to_zero": true
+  },
+  "deployment": {
+    "backup": "/root/pracc-movement-28031-20261212T084318727673Z-bb72e64b9219",
+    "baseUnitAndVoiceBaseUnchanged": true,
+    "changedAuthorityFiles": [
+      "/var/lib/pracc-psyz/28031/baseq3/role-hvb.cfg",
+      "/etc/systemd/system/pracc-psyz@28031.service.d/zz-owner-voice-base.conf"
+    ],
+    "changedReleaseFiles": [
+      "native/minqlx_psyz_f01b_transport.so",
+      "plugins/pracc_psyz_training.py",
+      "plugins/pracc_psyz_identity.py"
+    ],
+    "databaseInodePreserved": true,
+    "databaseRestored": false,
+    "finishedUtc": "2026-12-12T08:44:09.095784+00:00",
+    "host": "152.228.120.208",
+    "nativeSha256": "bb72e64b9219d546cb2d1e66f7cb90fc024af7c746f3bfd0f204ede947d3ea7f",
+    "newRelease": "/opt/pracc-psyz/releases/movement-20261212T084318727673Z-bb72e64b9219-hvb28031",
+    "other23EnginesUnchanged": true,
+    "port": 28031,
+    "previousNativeSha256": "b6679c0aa7c615901830bc1370e4b00123ef6d82e2f4294169c22f504349ee7a",
+    "privateValuesExported": false,
+    "readOnly": false,
+    "readiness": {
+      "engine": {
+        "exe": "/opt/praccroom-msk/game/qzeroded.x64",
+        "pid": 1515324,
+        "port": 28031,
+        "ppid": 1515304,
+        "startTicks": 70478503
+      },
+      "nativeMapped": true,
+      "nativeSha256": "bb72e64b9219d546cb2d1e66f7cb90fc024af7c746f3bfd0f204ede947d3ea7f",
+      "plugins": {
+        "displayVersion": "v2.0.8",
+        "nativeBuild": "F01-C+SpawnTraining-pilot",
+        "nativeReady": true,
+        "trainingMode": false
+      },
+      "roster": {
+        "bots": 1,
+        "classificationDiagnostics": [
+          {
+            "addressIsBot": true,
+            "nameMatchesExpectedPsyz": true,
+            "pingFieldClass": "numeric",
+            "pingIsZero": true,
+            "steamIdIsZero": false
+          }
+        ],
+        "clients": 1,
+        "diagnosticTailFields": [
+          "lastmsg",
+          "address",
+          "qport",
+          "rate",
+          "steamid"
+        ],
+        "humans": 0,
+        "map": "bloodrun",
+        "psyzBots": 1,
+        "source": "current_unix_console_status_from_new_log_offset"
+      },
+      "runtimeFlagsUnchanged": true
+    },
+    "restartedUnits": [
+      "pracc-psyz@28031.service"
+    ],
+    "status": "deployed_verified"
+  },
+  "external": {
+    "a2s_received": true,
+    "map": "bloodrun",
+    "players": 1,
+    "maximum_clients": 3,
+    "bots": 1,
+    "password_required": false
+  },
+  "policy": {
+    "normal_movement": "stock AAS after higher-priority guards",
+    "normal_angles": "unchanged stock pitch/yaw",
+    "experimental_strafe_and_spin": "explicit empty LAB probes only",
+    "recovery_ms": 1800,
+    "progress_radius_units": 32,
+    "hold_budget_ms": 4000,
+    "v2_navigation_handback_ms": 3000,
+    "failed_item_ban_ms": 8000,
+    "ff_clock_heartbeat_ms": 500
+  },
+  "aim_changed": false,
+  "ff_probability_changed": false,
+  "physics_changed": false,
+  "training_policy_changed": false,
+  "display_version": "v2.0.8",
+  "owner_acceptance": "pending for this new candidate; prior b667 walking rejected",
+  "private_values_exported": false,
+  "limitations": [
+    "Paired private baseline did not reproduce the original 10s stall; this is a recorded coverage gap, not an A/B pass.",
+    "Private walking and post-install traces were warmup/unopposed, not a full human duel.",
+    "Natural human-like view and universal fast movement are not claimed. Normal stock pitch is preserved, not replaced with artificial sway.",
+    "V2 navigation handback does not undo higher-priority combat/training guards."
+  ]
+}

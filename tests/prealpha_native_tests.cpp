@@ -26,6 +26,7 @@ static cvar_t timervar{0,"0"};
 static cvar_t v2var{0,"0"},v2lab{0,"0"},v2mask{0,"0"},v2probe{0,"0"};
 static cvar_t v2strafe{0,"0"};
 static cvar_t v2spin{0,"0"},v2spinprobe{0,"0"};
+static cvar_t v2moveprobe{0,"0"},trainingvar{0,"0"},trainingslot{-1,"-1"},walktrace{0,"0"};
 #define Cvar_FindVar Legacy_FindVar
 static cvar_t *Cvar_FindVar(const char *name){return !strcmp(name,"qlx_psyzItemTiming")?&timervar:!strcmp(name,"qlx_psyzLoadoutPreparation")?&preparevar:!strcmp(name,"qlx_psyzAimHumanize")?&aimvar:!strcmp(name,"qlx_psyzGroundCombat")?&combatvar:!strcmp(name,"qlx_psyzOpening")?&openingvar:!strcmp(name,"g_gameState")?&phasevar:!strcmp(name,"qlx_psyzPreAlpha")?&enabled:!strcmp(name,"mapname")?&mapvar:!strcmp(name,"qlx_psyzTestInstance")?&testvar:!strcmp(name,"net_port")?&portvar:nullptr;}
 static int Hook(void*,void(*)(gentity_t*,gentity_t*,trace_t*),void*){return 0;}
@@ -38,18 +39,22 @@ static cvar_t *Cvar_FindVar(const char *name){
  if(!strcmp(name,"qlx_psyzV2Strafe"))return &v2strafe;
  if(!strcmp(name,"qlx_psyzV2Spin"))return &v2spin;
  if(!strcmp(name,"qlx_psyzV2SpinProbe"))return &v2spinprobe;
+ if(!strcmp(name,"qlx_psyzV2MoveProbe"))return &v2moveprobe;
+ if(!strcmp(name,"qlx_psyzSpawnTraining"))return &trainingvar;
+ if(!strcmp(name,"qlx_psyzTrainingSlot"))return &trainingslot;
+ if(!strcmp(name,"qlx_psyzV2WalkTrace"))return &walktrace;
  return Legacy_FindVar(name);
 }
 #include "../adapter/native/psyz_prealpha.h"
 static void check(bool v,const char *message){if(!v)throw std::runtime_error(message);}
 static unsigned char pushed[64];
 static int pop_calls,push_calls;
+static int top_valid;static unsigned char top_goal[64];
 static bool stacked_goals;
 static std::vector<std::array<unsigned char,64>> goal_stack;
-static void pop(int){pop_calls++;if(stacked_goals && !goal_stack.empty())goal_stack.pop_back();}
-static void push(int,void *p){push_calls++;memcpy(pushed,p,64);if(stacked_goals){std::array<unsigned char,64> entry;memcpy(entry.data(),p,64);goal_stack.push_back(entry);}}
+static void pop(int){pop_calls++;if(stacked_goals){if(!goal_stack.empty())goal_stack.pop_back();}else top_valid=0;}
+static void push(int,void *p){push_calls++;memcpy(pushed,p,64);if(stacked_goals){std::array<unsigned char,64> entry;memcpy(entry.data(),p,64);goal_stack.push_back(entry);}else{memcpy(top_goal,p,64);top_valid=1;}}
 static int registry_ready;static unsigned char late_goal[64];
-static int top_valid;static unsigned char top_goal[64];
 static int get_top(int,void *out){
  if(stacked_goals){if(goal_stack.empty())return 0;memcpy(out,goal_stack.back().data(),64);return 1;}
  if(top_valid)memcpy(out,top_goal,64);return top_valid;
@@ -65,6 +70,7 @@ static void reset(){
  v2var.integer=v2lab.integer=v2mask.integer=v2probe.integer=0;
  v2strafe.integer=top_valid=0;
  v2spin.integer=v2spinprobe.integer=0;
+ v2moveprobe.integer=trainingvar.integer=walktrace.integer=0;trainingslot.integer=-1;
  pop_calls=push_calls=0;
  stacked_goals=false;goal_stack.clear();
  openingvar.integer=0;phasevar.string="PRE_GAME";portvar.integer=27961;
@@ -129,36 +135,41 @@ static void v2_f01c_regressions(){
  approach.bot_state=state;client.ps.origin[0]+=60;client.pers.cmd.buttons=1;client.pers.cmd.forwardmove=47;client.pers.cmd.rightmove=13;
  Psyz_V2Move(&world[0]);
  check(approach.jump==0 && client.pers.cmd.forwardmove==47 && client.pers.cmd.rightmove==13,"Stock attack alone cannot steal an accepted runup or start competing movement");
- // Maintain only the accepted route; never pop an empty stack or churn an
- // identical top. A nearby-goal diversion must be replaced with its runup.
- top_valid=0;pop_calls=push_calls=0;
+ // Install once, then let stock temporary NBGs finish without per-frame churn.
+ top_valid=0;approach.lease_active=0;pop_calls=push_calls=0;
  Psyz_V2MaintainGoal(&approach,psyz_v2_red_presets[0].runup,psyz_v2_red_presets[0].area);
  check(pop_calls==0 && push_calls==1,"Accepted route can restore an empty goal stack without underflow");
  memcpy(top_goal,pushed,64);top_valid=1;Psyz_V2MaintainGoal(&approach,psyz_v2_red_presets[0].runup,psyz_v2_red_presets[0].area);
  check(pop_calls==0 && push_calls==1,"Unchanged route goal does not churn the botlib stack");
  goal(top_goal,202,10,world[202].r.currentOrigin);Psyz_V2MaintainGoal(&approach,psyz_v2_red_presets[0].runup,psyz_v2_red_presets[0].area);
- check(pop_calls==1 && push_calls==2,"Nearby goal cannot displace the accepted Red runup");
+ check(pop_calls==0 && push_calls==1,"Accepted approach does not fight a temporary stock nearby goal");
  float goal_deadline=123;memcpy(state+0x179c,&goal_deadline,4);
  goal(top_goal,202,10,world[202].r.currentOrigin);pop_calls=0;
  Psyz_V2ReleaseRouteGoal(&approach);memcpy(&goal_deadline,state+0x179c,4);
- check(!goal_deadline && pop_calls==0,"Route release expires LTG without popping an unrelated nearby goal");
- goal(top_goal,201,10,world[201].r.currentOrigin);Psyz_V2ReleaseRouteGoal(&approach);
- check(pop_calls==1,"Route release removes only its own accepted item goal");
+ check(goal_deadline==123 && pop_calls==0,"Route release never expires a foreign LTG or pops a nearby goal");
+ top_valid=0;unsigned char owned_goal[64];memcpy(owned_goal,psyz_goal_cache[201],64);
+ check(Psyz_V2GoalStack(&approach,state,owned_goal)==1,"A verified push creates an accepted lease");
+ approach.target=-1;Psyz_V2ReleaseRouteGoal(&approach);memcpy(&goal_deadline,state+0x179c,4);
+ check(!goal_deadline && pop_calls==1,"Lease release works once after selector.target changes");
+ Psyz_V2ReleaseRouteGoal(&approach);check(pop_calls==1,"Repeated lease release is idempotent");
  // Model the real botlib stack: an LTG remains below temporary NBG pushes.
  // Repeated detours must not grow [unrelated, acceptedRed] into duplicates.
  v2_route_world();auto &owned=psyz_v2[0];owned.target=201;owned.bot_state=state;stacked_goals=true;
  unsigned char unrelated[64],accepted[64],nearby[64];
  goal(unrelated,300,10,world[300].r.currentOrigin);push(0,unrelated);
  memcpy(accepted,psyz_goal_cache[201],64);Psyz_V2PointGoal(accepted,psyz_v2_red_presets[0].runup,psyz_v2_red_presets[0].area);push(0,accepted);
+ check(Psyz_V2GoalStack(&owned,state,accepted)==1,"Existing exact stock top can be adopted without mutation");
  goal(nearby,202,10,world[202].r.currentOrigin);
  for(int detour=0;detour<8;detour++){
   push(0,nearby);Psyz_V2MaintainGoal(&owned,psyz_v2_red_presets[0].runup,psyz_v2_red_presets[0].area);
-  check(goal_stack.size()==2 && !memcmp(goal_stack.back().data(),accepted,64),"Removing repeated NBG detours reuses the accepted Red below without duplicate goals");
+  check(goal_stack.size()==3 && !memcmp(goal_stack.back().data(),nearby,64),"A route lease does not pop temporary stock NBGs");
+  pop(0);Psyz_V2MaintainGoal(&owned,psyz_v2_red_presets[0].runup,psyz_v2_red_presets[0].area);
+  check(goal_stack.size()==2 && !memcmp(goal_stack.back().data(),accepted,64),"Native NBG completion exposes exactly one unchanged accepted goal");
  }
  Psyz_V2ReleaseRouteGoal(&owned);
  check(goal_stack.size()==1 && !memcmp(goal_stack.back().data(),unrelated,64),"Route release leaves no stale duplicate Red and preserves an unrelated lower goal");
  goal_stack.clear();push(0,nearby);Psyz_V2MaintainGoal(&owned,psyz_v2_red_presets[0].runup,psyz_v2_red_presets[0].area);
- check(goal_stack.size()==1 && !memcmp(goal_stack.back().data(),accepted,64),"Removing a sole NBG restores exactly one accepted route goal");
+ check(goal_stack.size()==1 && !memcmp(goal_stack.back().data(),nearby,64),"A stale lease cannot overwrite an unrelated sole NBG");
  // A preference lock is finite and yields immediately to danger, low stack,
  // unavailable resources and the failed-target ban.
  for(int reason=0;reason<5;reason++){
@@ -177,7 +188,7 @@ static void v2_f01c_regressions(){
  v2_route_world();auto &stalled=psyz_v2[0];stalled.target=201;stalled.since=stalled.progress_at=20000;
  stalled.best_distance=Psyz_Distance(client.ps.origin,world[201].r.currentOrigin);stalled.red_lock_until=32000;
  client.pers.cmd.serverTime=24501;Psyz_V2Goal(state,out,&world[0]);
- check(stalled.target<0 && !stalled.red_lock_until && stalled.banned[201]==32501 && psyz_v2_reject_goal,"Stalled normal approach releases ownership and rejects the failed stock goal");
+ check(stalled.target==201 && !stalled.banned[201],"A goal callback alone is not physical evidence of a stalled route");
  v2_route_world();v2mask.integer=1;auto &retry=psyz_v2[0];retry.target=201;retry.jump=0;
  Psyz_V2JumpEnd(&world[0],&retry,20000,"regression_failure");
  check(Psyz_V2NearestJump(&world[0],&retry,27999)<0 && Psyz_V2NearestJump(&world[0],&retry,28000)==0,"Failed preset can retry exactly after its eight-second ban");
@@ -217,6 +228,8 @@ static float v2_physics_wish(const usercmd_t &cmd,const playerState_t &ps){
 }
 static void v2_strafe_world(float speed){
  reset();enabled.integer=0;v2var.integer=v2strafe.integer=1;
+ v2lab.integer=v2moveprobe.integer=1;portvar.integer=27962;
+ psyz_v2[0].movement_probe=1;psyz_v2[0].movement_probe_at=18000;
  memcpy(client.ps.origin,psyz_routes[11].points[0].p,12);
  client.ps.velocity[0]=speed;client.pers.cmd.forwardmove=127;
  client.ps.weapon=7;client.pers.cmd.weapon=7;
@@ -339,6 +352,116 @@ static void v2_movement_continuity_regressions(){
  tp.tp_point=point;memcpy(client.ps.origin,psyz_v2_tp_points[point].p,12);client.ps.velocity[0]=-320;
  Psyz_V2Move(&world[0]);
  check(client.pers.cmd.upmove==127 && tp.tp_point==point+1,"Accepted TP normal-jump link takes priority over grounded Rail combat suppression");
+}
+static void v2_walk_world(unsigned char *state){
+ reset();enabled.integer=0;v2var.integer=v2strafe.integer=v2spin.integer=1;
+ world[0].health=180;client.ps.stats[STAT_ARMOR]=189;
+ client.ps.stats[STAT_WEAPONS]=(1<<5)|(1<<6)|(1<<7);client.ps.ammo[5]=20;client.ps.ammo[6]=100;client.ps.ammo[7]=10;
+ client.ps.weapon=7;client.pers.cmd.weapon=7;
+ const float p[3]={170,-136,48.125f};memcpy(client.ps.origin,p,12);
+ static gitem_t shard{"item_armor_shard","Armor Shard",0};
+ for(int id: {123,124,128}){
+  world[id].inuse=world[id].r.contents=1;world[id].s.number=id;world[id].item=&shard;
+  memcpy(world[id].r.currentOrigin,p,12);world[id].r.currentOrigin[1]+=20;
+  goal(psyz_goal_cache[id],id,10,world[id].r.currentOrigin);psyz_goal_known[id]=1;
+ }
+ psyz_v2[0].bot_state=state;
+}
+static void v2_walk_tick(int now){
+ client.pers.cmd.serverTime=now;Psyz_V2CommandBegin(&world[0]);
+ Psyz_V2Move(&world[0]);Psyz_V2Spin(&world[0]);Psyz_V2CommandFinal(&world[0]);
+}
+static void v2_walk_regressions(){
+ unsigned char state[0x1970]{},out[64]{};
+ reset();enabled.integer=0;v2var.integer=1;
+ for(int t: {20000,20000,20100,20499}){client.pers.cmd.serverTime=t;Psyz_V2CommandFinal(&world[0]);}
+ check(psyz_v2[0].walk.clock_events==1,"Trusted clock emits with verbose trace off and does not repeat within500ms");
+ client.pers.cmd.serverTime=20500;Psyz_V2CommandFinal(&world[0]);walktrace.integer=1;
+ for(int t: {20500,20600,20999}){client.pers.cmd.serverTime=t;Psyz_V2CommandFinal(&world[0]);}
+ check(psyz_v2[0].walk.clock_events==2,"Verbose trace uses a separate interval and cannot change trusted clock cadence");
+ client.pers.cmd.serverTime=21000;Psyz_V2CommandFinal(&world[0]);
+ client.pers.cmd.serverTime=100;Psyz_V2CommandFinal(&world[0]);Psyz_V2CommandFinal(&world[0]);
+ check(psyz_v2[0].walk.clock_events==4,"Native clock reset is emitted once while duplicate timestamps stay bounded");
+ v2_walk_world(state);auto &s=psyz_v2[0];s.target=128;
+ check(Psyz_V2GoalStack(&s,state,psyz_goal_cache[128])==1,"Ordinary resource target has a proved accepted lease");
+ unsigned int generation=s.lease_generation;int mutations=s.goal_mutations;
+ memset(top_goal+52,0xa5,12);unsigned char padded_goal[64];memcpy(padded_goal,psyz_goal_cache[128],64);memset(padded_goal+52,0x5a,12);
+ int pad_pops=pop_calls,pad_pushes=push_calls;
+ for(int n=0;n<8;n++)check(Psyz_V2GoalStack(&s,state,padded_goal)==1,"Unverified goal tail bytes are not a change of semantic identity");
+ check(pop_calls==pad_pops && push_calls==pad_pushes && s.lease_generation==generation,"Reserved-tail poisoning cannot recreate per-callback goal churn");
+ for(int tick=0;tick<18;tick++){
+  client.pers.cmd.forwardmove=(signed char)(tick&1?-112:80);client.pers.cmd.rightmove=(signed char)(tick&1?58:-31);
+  client.pers.cmd.angles[0]=1000+tick*43;client.pers.cmd.angles[1]=-11000+tick*97;client.pers.cmd.upmove=tick==3?127:0;
+  usercmd_t stock=client.pers.cmd;v2_walk_tick(20000+tick*100);
+  check(client.pers.cmd.forwardmove==stock.forwardmove && client.pers.cmd.rightmove==stock.rightmove && client.pers.cmd.upmove==stock.upmove &&
+      client.pers.cmd.angles[0]==stock.angles[0] && client.pers.cmd.angles[1]==stock.angles[1],"Nearby available item preserves changing stock translation and both real view axes");
+  check(s.lease_generation==generation && s.goal_mutations==mutations,"Ordinary walking does not churn identical goals or start autonomous strafe/Spin");
+ }
+ client.pers.cmd.upmove=0;v2_walk_tick(21800);
+ check(s.walk.recovery_count==1 && s.walk.recovery_until==24800 && s.banned[128]==29800 && s.target<0 && !s.lease_active,"Blocked available item inside80 units enters one bounded stock handback");
+ int released=s.lease_releases,popped=pop_calls,pushed_before=push_calls;
+ // Even explicitly enabled LAB writers cannot steal the live handback.
+ portvar.integer=27962;v2lab.integer=v2probe.integer=v2moveprobe.integer=v2spinprobe.integer=1;
+ for(int t=21900;t<24800;t+=100){
+  client.pers.cmd.forwardmove=37;client.pers.cmd.rightmove=-19;client.pers.cmd.upmove=127;client.pers.cmd.buttons=1;
+  client.pers.cmd.angles[0]=3456;client.pers.cmd.angles[1]=12345;
+  Psyz_V2Goal(state,out,&world[0]);v2_walk_tick(t);
+  check(client.pers.cmd.forwardmove==37 && client.pers.cmd.rightmove==-19 && client.pers.cmd.upmove==127 && client.pers.cmd.angles[0]==3456 && client.pers.cmd.angles[1]==12345,"Handback suppresses all V2 route/probe/strafe/Spin/Rail writes");
+ }
+ check(s.walk.recovery_count==1 && s.lease_releases==released && pop_calls==popped && push_calls==pushed_before && world[0].health==180,"Recovery release is one-shot and no probe setup runs during handback");
+ // A real known stock NBG must be observed even after selector.target=-1.
+ v2_walk_world(state);stacked_goals=true;unsigned char foreign[64];goal(foreign,5,10,client.ps.origin);push(0,foreign);push(0,psyz_goal_cache[123]);
+ float deadline=123;memcpy(state+0x179c,&deadline,4);
+ for(int t=20000;t<=21800;t+=100)v2_walk_tick(t);
+ memcpy(&deadline,state+0x179c,4);
+ check(psyz_v2[0].walk.recovery_count==1 && psyz_v2[0].banned[123]==29800 && goal_stack.size()==1 && !memcmp(goal_stack.back().data(),foreign,64) && deadline==123,
+   "Idle stale stock item is popped once without expiring an unrelated combat LTG");
+ // Selector/nearby-goal swaps and small oscillations cannot reset physical time.
+ v2_walk_world(state);
+ for(int tick=0;tick<=18;tick++){
+  int id=tick&1?123:124;memcpy(top_goal,psyz_goal_cache[id],64);top_valid=1;psyz_v2[0].target=id;
+  client.ps.origin[0]=tick&1?160:180;client.pers.cmd.forwardmove=30;v2_walk_tick(20000+tick*100);
+ }
+ check(psyz_v2[0].walk.recovery_count==1,"Physical watchdog survives target changes and motion confined inside32 units");
+ v2_walk_world(state);memcpy(top_goal,psyz_goal_cache[128],64);top_valid=1;
+ for(int tick=0;tick<=60;tick++){client.ps.origin[0]=170+tick*4.f;client.pers.cmd.forwardmove=64;v2_walk_tick(20000+tick*100);}
+ check(!psyz_v2[0].walk.recovery_count,"Measured travel beyond the physical window remains valid even when item distance grows");
+ reset();enabled.integer=0;v2var.integer=1;
+ for(int t=20000;t<27000;t+=100){client.pers.cmd.buttons=1;v2_walk_tick(t);}
+ check(!psyz_v2[0].walk.recovery_count && !pop_calls,"A genuine stock stop/cover with no accepted or observed item goal is not a navigation stall");
+ // Cover with an old resource lease gets a finite handback, not a collision ban.
+ v2_walk_world(state);auto &cover=psyz_v2[0];cover.target=128;Psyz_V2GoalStack(&cover,state,psyz_goal_cache[128]);
+ for(int t=20000;t<=25800;t+=100){client.pers.cmd.buttons=1;v2_walk_tick(t);}
+ check(cover.walk.recovery_count==1 && !cover.banned[128] && !strcmp(cover.walk.reason,"combat_hold_handoff"),"Repeated attack holds share one4s budget and hand back without a false obstacle ban");
+ v2_walk_world(state);auto &cover_after_step=psyz_v2[0];cover_after_step.target=128;Psyz_V2GoalStack(&cover_after_step,state,psyz_goal_cache[128]);
+ for(int t=20000;t<=25800;t+=100){client.pers.cmd.forwardmove=t==20000?32:0;client.pers.cmd.buttons=1;v2_walk_tick(t);}
+ check(cover_after_step.walk.recovery_count==1 && !cover_after_step.banned[128],"One earlier movement request does not turn a later bounded cover handoff into an item ban");
+ // Explicit training has its own deliberate stop semantics, bound by slot.
+ for(int matching=0;matching<2;matching++){
+  v2_walk_world(state);memcpy(top_goal,psyz_goal_cache[128],64);top_valid=1;trainingvar.integer=1;trainingslot.integer=matching?0:1;
+  for(int t=20000;t<=21800;t+=100)v2_walk_tick(t);
+  check(matching?!psyz_v2[0].walk.recovery_count:psyz_v2[0].walk.recovery_count==1,"Only the bound training slot exempts an intentional native hold");
+ }
+ // Completion releases its own still-present item before selector state clears.
+ v2_walk_world(state);auto &pickup=psyz_v2[0];pickup.target=128;Psyz_V2GoalStack(&pickup,state,psyz_goal_cache[128]);
+ Psyz_V2Pickup(&world[128],&world[0],20000);int completion_pops=pop_calls;
+ check(pickup.target<0 && !pickup.lease_active && !top_valid && completion_pops==1,"Ordinary own pickup releases the accepted top lease before clearing target");
+ push(0,foreign);deadline=123;memcpy(state+0x179c,&deadline,4);Psyz_V2Pickup(&world[128],&world[0],20025);memcpy(&deadline,state+0x179c,4);
+ check(pop_calls==completion_pops && deadline==123 && top_valid,"Duplicate pickup cannot release a newly installed foreign goal");
+ v2_walk_world(state);auto &old=psyz_v2[0];old.target=128;Psyz_V2GoalStack(&old,state,psyz_goal_cache[128]);old.lease_vm++;
+ deadline=123;memcpy(state+0x179c,&deadline,4);Psyz_V2ReleaseRouteGoal(&old);memcpy(&deadline,state+0x179c,4);
+ check(deadline==123 && top_valid && !old.lease_active,"An old VM generation is never proof to expire the current LTG");
+ v2_walk_world(state);auto &other_state=psyz_v2[0];other_state.target=128;Psyz_V2GoalStack(&other_state,state,psyz_goal_cache[128]);
+ unsigned char replacement[0x1970]{};other_state.bot_state=replacement;deadline=123;memcpy(replacement+0x179c,&deadline,4);
+ Psyz_V2ReleaseRouteGoal(&other_state);memcpy(&deadline,replacement+0x179c,4);
+ check(deadline==123 && top_valid,"A different native bot_state pointer invalidates lease release proof");
+ v2_walk_world(state);auto &popped_lease=psyz_v2[0];popped_lease.target=128;Psyz_V2GoalStack(&popped_lease,state,psyz_goal_cache[128]);
+ pop(0);v2_walk_tick(20000);
+ check(!popped_lease.lease_active && popped_lease.walk.mode==PSYZ_WALK_STOCK && !top_valid,"An empty real stack invalidates a completed lease instead of claiming permanent navigation ownership");
+ // Accepted RJ approach is AAS translation, not a suspension of the watchdog.
+ v2_route_world();v2mask.integer=1;Psyz_V2Goal(state,out,&world[0]);client.ps.origin[0]+=60;
+ for(int t=20000;t<=21800;t+=100){client.pers.cmd.forwardmove=47;client.pers.cmd.rightmove=13;v2_walk_tick(t);}
+ check(psyz_v2[0].jump<0 && psyz_v2[0].walk.recovery_count==1 && psyz_v2[0].jump_banned[0]==29800,"Blocked RJ phase0 releases its lease and returns to stock before a stale approach can repeat");
 }
 int main(){try{
  target_jump();Psyz_PreAlphaMove(&world[0]);
@@ -627,10 +750,11 @@ int main(){try{
  Psyz_V2JumpMove(&world[0],&psyz_v2[0],20025);check(psyz_v2[0].jump<0,"Confirmed route relinquishes command ownership");
  usercmd_t wish{};Psyz_V2Wish(&wish,0,0,1,127);check(wish.forwardmove==0 && wish.rightmove==-127,"World movement uses QL right-vector handedness");
  world[202].inuse=1;goal(top_goal,202,10,world[202].r.currentOrigin);top_valid=1;client.pers.cmd.buttons=1;
- Psyz_V2Move(&world[0]);check(psyz_v2_reject_goal==1,"Nearby shard detour is also rejected during combat");
+ int before_pop=pop_calls;Psyz_V2Move(&world[0]);
+ check(!psyz_v2_reject_goal && pop_calls==before_pop,"Movement no longer pops and restores stock shard NBGs every frame");
  portvar.integer=27962;v2lab.integer=1;world[3].inuse=1;world[3].client=&client;
  check(!Psyz_V2LabEmpty(),"Any human entity forbids probe setup");
- reset();enabled.integer=0;v2var.integer=v2strafe.integer=1;
+ v2_strafe_world(0);
  const auto &corridor=psyz_routes[11];memcpy(client.ps.origin,corridor.points[0].p,12);client.pers.cmd.forwardmove=127;
  Psyz_V2Move(&world[0]);check(psyz_v2[0].strafe_phase==1 && client.pers.cmd.upmove==0,"V2 prepares a circle start in a recorded straight corridor");
  client.pers.cmd.serverTime+=375;client.ps.velocity[0]=340;client.pers.cmd.angles[1]=0;client.pers.cmd.forwardmove=127;client.pers.cmd.rightmove=0;
@@ -663,5 +787,6 @@ int main(){try{
  Psyz_V2TPMove(&world[0],&tp,tp.tp_since+16001);check(!tp.tp_active,"TP route has a finite control budget");
  v2_f01c_regressions();
  v2_movement_continuity_regressions();
+ v2_walk_regressions();
  std::cout<<"Native prealpha and V2 contextual scenarios passed\n";return 0;
  }catch(const std::exception &e){std::cerr<<e.what()<<'\n';return 1;}}

@@ -13,6 +13,10 @@ static int psyz_last_log = -1;
 static void Psyz_Think(gentity_t* ent) {
     if(Psyz_V2CombatProbePauseOther(ent)){psyz_real_think(ent);return;}
     Psyz_V2CombatProbePreCommand(ent);
+    usercmd_t original_command;
+    memset(&original_command,0,sizeof(original_command));
+    if(ent && ent->client)original_command=ent->client->pers.cmd;
+    Psyz_V2CommandBegin(ent);
     /* Independent finisher never enables legacy route/aim overrides. Per-bot state also supports lab mirrors. */
     Psyz_Finish087Command(ent);
     cvar_t *test = Cvar_FindVar("qlx_psyzTestInstance");
@@ -28,12 +32,13 @@ static void Psyz_Think(gentity_t* ent) {
             if(Psyz_PreAlphaEnabled() && ent->client)Psyz_OpeningEnd(ent->client->pers.cmd.serverTime,"death");
             psyz_goal_target=psyz_active_route=psyz_rj_plan=-1;
         }
+        Psyz_V2CommandFinal(ent);
         psyz_real_think(ent); return;
     }
     usercmd_t *cmd = &ent->client->pers.cmd;
     int now = cmd->serverTime;
     if (mode->integer == 3) {
-        usercmd_t stock_command=*cmd;
+        usercmd_t stock_command=original_command;
         int previous_weapon=ent->client->ps.weapon,previous_ammo=previous_weapon>=0 && previous_weapon<16?ent->client->ps.ammo[previous_weapon]:0;
         /* Install lazily: custom cvars may not exist during VM load. */
         Psyz_InstallGoalObserver();
@@ -44,6 +49,7 @@ static void Psyz_Think(gentity_t* ent) {
         Psyz_V2Move(ent);
         Psyz_V2Spin(ent);
         Psyz_V2CombatProbeCommand(ent);
+        Psyz_V2CommandFinal(ent);
         usercmd_t overlay_command=*cmd;
         psyz_real_think(ent);
         if(Psyz_V2Enabled() && previous_weapon>1 && previous_weapon<16 && (overlay_command.buttons&1) && ent->client->ps.ammo[previous_weapon]<previous_ammo){

@@ -6,6 +6,7 @@
 #include "psyz_v2_spin_reference.h"
 #include "psyz_v2_tp_path.h"
 #include "psyz_transport_ports.h"
+#include "psyz_v2_walk.h"
 typedef struct {
     void *bot_state;
     int target,since,progress_at,last_time,combat_until,health,armor,log_at;
@@ -21,8 +22,14 @@ typedef struct {
     int movement_probe,movement_probe_at,fire_count[16],fire_log_at[16];
     int tp_active,tp_point,tp_since,tp_picked,tp_progress_at,tp_last_point,tp_move_at;
     float tp_best_distance;
+    PsyzV2WalkState walk;
+    unsigned int lease_generation,lease_vm;
+    int lease_active,lease_target,lease_releases,goal_mutations,observed_item;
+    void *lease_state;
+    unsigned char lease_goal[64],observed_goal[64];
 } PsyzV2State;
 static PsyzV2State psyz_v2[64];
+static unsigned int psyz_v2_vm_generation;
 static int psyz_v2_reject_goal;
 static int Psyz_V2LabEmpty(void);
 static int Psyz_V2Enabled(void){
@@ -31,9 +38,40 @@ static int Psyz_V2Enabled(void){
     return v && v->integer==1 && t && t->integer==1 && m && !strcmp(m->string,"bloodrun") && p &&
         (Psyz_TrainingPort(p->integer) || (Psyz_LabPort(p->integer) && lab && lab->integer==1));
 }
+static int Psyz_V2TrainingBound(const gentity_t *own){
+    cvar_t *on=Cvar_FindVar("qlx_psyzSpawnTraining"),*slot=Cvar_FindVar("qlx_psyzTrainingSlot");
+    return on && on->integer==1 && slot && slot->integer==own->s.number;
+}
+static void Psyz_V2CommandBegin(gentity_t *own){
+    if(!Psyz_V2Enabled() || !Psyz_IsOurBot(own) || own->s.number<0 || own->s.number>=64)return;
+    PsyzV2WalkState *w=&psyz_v2[own->s.number].walk;const usercmd_t *c=&own->client->pers.cmd;
+    w->raw_valid=1;w->raw_time=c->serverTime;
+    w->raw[0]=c->forwardmove;w->raw[1]=c->rightmove;w->raw[2]=c->upmove;w->raw[3]=c->weapon;w->raw[4]=c->buttons;
+    w->raw_angles[0]=c->angles[0];w->raw_angles[1]=c->angles[1];
+}
+static void Psyz_V2CommandFinal(gentity_t *own){
+    if(!Psyz_V2Enabled() || !Psyz_IsOurBot(own) || own->s.number<0 || own->s.number>=64)return;
+    PsyzV2State *s=&psyz_v2[own->s.number];PsyzV2WalkState *w=&s->walk;const usercmd_t *c=&own->client->pers.cmd;
+    const playerState_t *ps=&own->client->ps;w->previous_motion=c->forwardmove!=0 || c->rightmove!=0;
+    /* Trusted native clock for the existing FF cursor. Functional freshness
+       must not depend on verbose debug tracing or autonomous strafe activity. */
+    if(!w->clock_started || c->serverTime<w->clock_log_at || c->serverTime-w->clock_log_at>=500){
+        w->clock_started=1;w->clock_log_at=c->serverTime;w->clock_events++;
+        fprintf(stderr,"PSYZ_V2_CLOCK t=%d slot=%d\n",c->serverTime,own->s.number);
+    }
+    cvar_t *trace=Cvar_FindVar("qlx_psyzV2WalkTrace");
+    if(!trace || trace->integer!=1 || c->serverTime-w->log_at<200)return;
+    w->log_at=c->serverTime;
+    fprintf(stderr,"PSYZ_V2_WALK t=%d slot=%d mode=%s reason=%s target=%d lease_active=%d lease_target=%d lease_gen=%u observed_item=%d recovery_until=%d recovery_count=%d motion_ms=%d hold_ms=%d jump=%d phase=%d tp=%d raw=%d,%d,%d,%d,%d out=%d,%d,%d,%d,%d pitch=%.2f yaw=%.2f pos=%.3f,%.3f,%.3f vel=%.3f,%.3f,%.3f ground=%d pmtype=%d\n",
+        c->serverTime,own->s.number,Psyz_V2WalkModeName(w->mode),w->reason?w->reason:"none",s->target,s->lease_active,s->lease_target,s->lease_generation,s->observed_item,w->recovery_until,w->recovery_count,
+        w->watch_active?c->serverTime-w->watch_since:0,w->hold_ms,s->jump,s->jump_phase,s->tp_active,
+        w->raw[0],w->raw[1],w->raw[2],w->raw[3],w->raw[4],c->forwardmove,c->rightmove,c->upmove,c->weapon,c->buttons,
+        ps->viewangles[0],ps->viewangles[1],ps->origin[0],ps->origin[1],ps->origin[2],ps->velocity[0],ps->velocity[1],ps->velocity[2],ps->groundEntityNum,ps->pm_type);
+}
 static void Psyz_V2Reset(void){
     memset(psyz_v2,0,sizeof(psyz_v2));psyz_v2_reject_goal=0;
-    for(int i=0;i<64;i++){psyz_v2[i].target=-1;psyz_v2[i].jump=-1;}
+    if(!++psyz_v2_vm_generation)psyz_v2_vm_generation=1;
+    for(int i=0;i<64;i++){psyz_v2[i].target=-1;psyz_v2[i].jump=-1;psyz_v2[i].observed_item=-1;}
 }
 static int Psyz_V2Ready(const gentity_t *own){
     return own->health>=100 && own->client->ps.stats[STAT_ARMOR]>=100 &&
@@ -64,17 +102,49 @@ static int Psyz_V2Red(void){
         g_entities[i].item->classname && !strcmp(g_entities[i].item->classname,"item_armor_body"))return i;
     return -1;
 }
-static void Psyz_V2GoalStack(void *state,void *output,int reject){
-    int gs;void *imports;void (*pop)(int);void (*push)(int,void*);int (*top)(int,void*);
-    unsigned char current[64];
+static int Psyz_V2TopGoal(PsyzV2State *s,void *out){
+    if(!s->bot_state || !qagame)return 0;
+    int gs;void *imports;int (*top)(int,void*);
+    memcpy(&gs,(char*)s->bot_state+0x1968,4);memcpy(&imports,(char*)qagame+0x2d8000,sizeof(imports));
+    if(!imports)return 0;memcpy(&top,(char*)imports+0x490,sizeof(top));
+    memset(out,0,64);return top?top(gs,out):0;
+}
+static int Psyz_V2SameGoal(const void *a,const void *b){
+    /* Verified origin/area/bounds/entity/number/flags prefix only. The tail of
+       the bounded64-byte cache is not proof of the complete retail goal ABI. */
+    return !memcmp(a,b,52);
+}
+static int Psyz_V2LeaseValid(const PsyzV2State *s){
+    return s->lease_active && s->lease_vm==psyz_v2_vm_generation && s->lease_state==s->bot_state;
+}
+static int Psyz_V2KnownItemGoal(const void *goal){
+    int id,flags;float p[3];memcpy(&id,(const char*)goal+40,4);memcpy(&flags,(const char*)goal+48,4);memcpy(p,goal,12);
+    if(flags!=1 || id<64 || id>=1024 || !psyz_goal_known[id] || !g_entities[id].inuse ||
+       !g_entities[id].item || !g_entities[id].item->classname || Psyz_Distance(p,g_entities[id].r.currentOrigin)>=64)return -1;
+    return id;
+}
+static void Psyz_V2AcceptGoal(PsyzV2State *s,const void *goal){
+    if(!Psyz_V2LeaseValid(s) || !Psyz_V2SameGoal(s->lease_goal,goal))s->lease_generation++;
+    memcpy(s->lease_goal,goal,64);memcpy(&s->lease_target,(const char*)goal+40,4);
+    s->lease_vm=psyz_v2_vm_generation;s->lease_state=s->bot_state;s->lease_active=1;
+}
+static int Psyz_V2GoalStack(PsyzV2State *s,void *state,void *output){
+    int gs;void *imports;void (*pop)(int);void (*push)(int,void*);
+    unsigned char current[64];s->bot_state=state;
     memcpy(&gs,(char*)state+0x1968,4);memcpy(&imports,(char*)qagame+0x2d8000,sizeof(imports));
-    if(!imports)return;
+    if(!imports)return 0;
     memcpy(&pop,(char*)imports+0x468,sizeof(pop));memcpy(&push,(char*)imports+0x460,sizeof(push));
-    memcpy(&top,(char*)imports+0x490,sizeof(top));
-    if(!pop || !top || (!reject && !push))return;
-    if(top(gs,current))pop(gs);
-    if(!reject)push(gs,output);
-    if(reject){float zero=0;memcpy((char*)state+0x179c,&zero,4);psyz_v2_reject_goal=1;}
+    if(!pop || !push)return 0;
+    int present=Psyz_V2TopGoal(s,current);
+    if(present && Psyz_V2SameGoal(current,output)){Psyz_V2AcceptGoal(s,current);return 1;}
+    /* A temporary NBG above an already accepted lease is stock navigation,
+       not permission to pop/push the same V2 goal on every callback. */
+    if(Psyz_V2LeaseValid(s) && Psyz_V2SameGoal(s->lease_goal,output))return 0;
+    if(present && Psyz_V2KnownItemGoal(current)<0 &&
+       !(Psyz_V2LeaseValid(s) && Psyz_V2SameGoal(current,s->lease_goal)))return 0;
+    if(present)pop(gs);push(gs,output);s->goal_mutations++;
+    if(!Psyz_V2TopGoal(s,current) || !Psyz_V2SameGoal(current,output))return 0;
+    Psyz_V2AcceptGoal(s,current);return 1;
 }
 static void Psyz_V2PointGoal(void *output,const float *p,int area){
     /* Preserve real goal bounds; alter only position, valid AAS area and item flag. */
@@ -98,28 +168,32 @@ static void Psyz_V2StartJump(gentity_t *own,PsyzV2State *s,int now,int plan){
     s->red_lock_until=now+12000;
     fprintf(stderr,"PSYZ_V2_RJ_BEGIN slot=%d t=%d preset=%d target=%d source=observed_trajectory\n",own->s.number,now,plan,s->target);
 }
-static void Psyz_V2ReleaseRouteGoal(PsyzV2State *s){
-    if(!s->bot_state)return;
-    /* Expire the accepted LTG, but never pop an unrelated nearby/combat goal. */
-    float zero=0;memcpy((char*)s->bot_state+0x179c,&zero,4);
+static int Psyz_V2ReleaseRouteGoal(PsyzV2State *s){
+    int valid=Psyz_V2LeaseValid(s);s->lease_active=0;
+    if(!valid || !s->bot_state)return 0;
+    /* A lease is proof of an accepted goal, independent of selector.target.
+       Never expire a foreign LTG just because an old target field survived. */
     void *imports;int gs;int (*top)(int,void*);void (*pop)(int);unsigned char current[64];
-    memcpy(&imports,(char*)qagame+0x2d8000,sizeof(imports));if(!imports)return;
+    memcpy(&imports,(char*)qagame+0x2d8000,sizeof(imports));if(!imports)return 0;
     memcpy(&gs,(char*)s->bot_state+0x1968,4);
     memcpy(&top,(char*)imports+0x490,sizeof(top));memcpy(&pop,(char*)imports+0x468,sizeof(pop));
     if(top && pop && top(gs,current)){
-        int id;memcpy(&id,current+40,4);if(id==s->target)pop(gs);
+        if(Psyz_V2SameGoal(current,s->lease_goal)){
+            float zero=0;memcpy((char*)s->bot_state+0x179c,&zero,4);pop(gs);s->lease_releases++;return 1;
+        }
     }
+    return 0;
 }
 static void Psyz_V2TPEnd(gentity_t *own,PsyzV2State *s,int now,const char *reason){
     int red=Psyz_V2Red();
     fprintf(stderr,"PSYZ_V2_TP_END slot=%d t=%d outcome=%s point=%d\n",own->s.number,now,reason,s->tp_point);
     if(!s->tp_picked && red>=0)s->banned[red]=now+4000;
-    if(s->target==red)Psyz_V2ReleaseRouteGoal(s);
+    Psyz_V2ReleaseRouteGoal(s);
     s->tp_active=s->tp_progress_at=s->tp_move_at=s->red_lock_until=0;s->target=-1;
 }
 static void Psyz_V2MaintainGoal(PsyzV2State *s,const float *position,int area){
-    /* A stock nearby-goal push must not steal an already accepted route.
-       Leave an identical top untouched and never pop an empty goal stack. */
+    /* A waypoint transition may replace our own top. A temporary stock NBG
+       may finish naturally; do not fight it by restoring a goal every tick. */
     if(!s->bot_state || s->target<64 || s->target>=1024 || !psyz_goal_known[s->target])return;
     void *imports;int gs;int (*top)(int,void*);void (*pop)(int);void (*push)(int,void*);
     unsigned char current[64],wanted[64];
@@ -129,24 +203,24 @@ static void Psyz_V2MaintainGoal(PsyzV2State *s,const float *position,int area){
     memcpy(&push,(char*)imports+0x460,sizeof(push));if(!top || !pop || !push)return;
     memcpy(wanted,psyz_goal_cache[s->target],64);
     if(position)Psyz_V2PointGoal(wanted,position,area);
+    if(Psyz_V2LeaseValid(s) && Psyz_V2SameGoal(s->lease_goal,wanted))return;
     int present=top(gs,current);
-    if(present && !memcmp(current,wanted,16) && !memcmp(current+40,wanted+40,12))return;
-    if(present){
-        pop(gs);
-        /* Nearby goals are pushed above the existing LTG. Reuse that goal
-           when removing the detour exposes it, rather than duplicating it. */
-        if(top(gs,current) && !memcmp(current,wanted,16) && !memcmp(current+40,wanted+40,12))return;
-    }
-    push(gs,wanted);
+    if(present && Psyz_V2SameGoal(current,wanted)){Psyz_V2AcceptGoal(s,current);return;}
+    if(present && !(Psyz_V2LeaseValid(s) && Psyz_V2SameGoal(current,s->lease_goal)))return;
+    if(present)pop(gs);push(gs,wanted);s->goal_mutations++;
+    memset(current,0,sizeof(current));if(top(gs,current) && Psyz_V2SameGoal(current,wanted))Psyz_V2AcceptGoal(s,current);
 }
 static void Psyz_V2Goal(void *state,void *output,gentity_t *own){
     if(!Psyz_V2Enabled() || own->s.number<0 || own->s.number>=64)return;
     PsyzV2State *s=&psyz_v2[own->s.number];playerState_t *ps=&own->client->ps;int now=own->client->pers.cmd.serverTime;
     s->bot_state=state;
+    unsigned char original[64];memcpy(original,output,64);
+    if(now<s->walk.recovery_until || Psyz_V2TrainingBound(own))return;
     int combat=(own->client->pers.cmd.buttons&1) || now<s->combat_until;
     if(s->movement_probe>0 && s->movement_probe<3 && s->movement_probe_at && now-s->movement_probe_at<1800 && Psyz_V2LabEmpty()){
         for(int i=64;i<1024;i++)if(psyz_goal_known[i] && g_entities[i].item && !strcmp(g_entities[i].item->classname,"item_health_mega")){
-            s->target=i;memcpy(output,psyz_goal_cache[i],64);Psyz_V2GoalStack(state,output,0);return;
+            s->target=i;memcpy(output,psyz_goal_cache[i],64);
+            if(!Psyz_V2GoalStack(s,state,output))memcpy(output,original,64);return;
         }
     }
     int red=Psyz_V2Red();
@@ -158,13 +232,13 @@ static void Psyz_V2Goal(void *state,void *output,gentity_t *own){
             s->target=red;
             memcpy(output,psyz_goal_cache[red],64);
             if(s->tp_point<PSYZ_V2_TP_COUNT)Psyz_V2PointGoal(output,psyz_v2_tp_points[s->tp_point].p,psyz_v2_tp_points[s->tp_point].area);
-            Psyz_V2GoalStack(state,output,0);return;
+            if(!Psyz_V2GoalStack(s,state,output))memcpy(output,original,64);return;
         }
     }
     if(s->jump>=0 && s->target==red && red>=0){
         memcpy(output,psyz_goal_cache[red],64);
         if(s->jump_phase<3)Psyz_V2PointGoal(output,psyz_v2_red_presets[s->jump].runup,psyz_v2_red_presets[s->jump].area);
-        Psyz_V2GoalStack(state,output,0);return;
+        if(!Psyz_V2GoalStack(s,state,output))memcpy(output,original,64);return;
     }
     int selected=-1;float best=-1e9f;
     int locked=red>=0 && s->target==red && now<s->red_lock_until && own->health>=80 &&
@@ -198,10 +272,7 @@ static void Psyz_V2Goal(void *state,void *output,gentity_t *own){
     }
     /* Resource recovery replaces only item navigation. Combat aim/fire stay stock. */
     if(selected<0){
-        int old;memcpy(&old,(char*)output+40,4);
-        if(old>=0 && old<1024 && g_entities[old].item && g_entities[old].item->classname &&
-            Psyz_V2Minor(g_entities[old].item->classname) && Psyz_V2Weight(&g_entities[old],own,combat)<=0)
-            Psyz_V2GoalStack(state,output,1);
+        if(Psyz_V2ReleaseRouteGoal(s))psyz_v2_reject_goal=1;
         s->target=-1;s->red_lock_until=0;return;
     }
     float distance=Psyz_Distance(ps->origin,g_entities[selected].r.currentOrigin);
@@ -212,21 +283,12 @@ static void Psyz_V2Goal(void *state,void *output,gentity_t *own){
             own->s.number,now,selected,g_entities[selected].item->classname,own->health,ps->stats[STAT_ARMOR],
             Psyz_TrinityReady(ps->stats[STAT_WEAPONS],ps->ammo),combat,Psyz_V2Ready(own),g_entities[selected].r.contents?now:g_entities[selected].nextthink);
     }else if(distance<s->best_distance-20){s->best_distance=distance;s->progress_at=now;}
-    else if(now-s->progress_at>4500 && (distance>80 || !g_entities[selected].r.contents)){
-        s->banned[selected]=now+8000;s->target=-1;s->red_lock_until=0;
-        Psyz_V2GoalStack(state,output,1);
-        fprintf(stderr,"PSYZ_V2_RECOVERY slot=%d t=%d entity=%d reason=no_progress bounded_ms=4500\n",own->s.number,now,selected);
-        return;
-    }
     memcpy(output,psyz_goal_cache[selected],64);
-    if(selected==red){
-        int plan=red_plan;
-        if(plan>=0){
-            Psyz_V2StartJump(own,s,now,plan);
-            Psyz_V2PointGoal(output,psyz_v2_red_presets[plan].runup,psyz_v2_red_presets[plan].area);
-        }
-    }
-    Psyz_V2GoalStack(state,output,0);
+    int plan=selected==red?red_plan:-1;
+    if(plan>=0)Psyz_V2PointGoal(output,psyz_v2_red_presets[plan].runup,psyz_v2_red_presets[plan].area);
+    if(Psyz_V2GoalStack(s,state,output)){
+        if(plan>=0)Psyz_V2StartJump(own,s,now,plan);
+    }else memcpy(output,original,64);
 }
 static void Psyz_V2View(usercmd_t *cmd,const playerState_t *ps,float pitch,float yaw){
     cmd->angles[0]=(int)(pitch*65536.f/360.f)-ps->delta_angles[0];
@@ -419,11 +481,48 @@ static void Psyz_V2RailGroundCombat(gentity_t *own,PsyzV2State *s,int now){
     if(now-s->rail_jump_log>=500){s->rail_jump_log=now;
         fprintf(stderr,"PSYZ_V2_RG_GROUND slot=%d t=%d reason=%s\n",own->s.number,now,attack?"attack":"combat_cooldown");}
 }
+static void Psyz_V2ObserveWalkGoal(PsyzV2State *s){
+    s->observed_item=-1;
+    if(Psyz_V2TopGoal(s,s->observed_goal))s->observed_item=Psyz_V2KnownItemGoal(s->observed_goal);
+    else s->lease_active=0; /* Stock completion/pop must not leave a shadow lease. */
+}
+static void Psyz_V2WalkRecover(gentity_t *own,PsyzV2State *s,int now,int outcome){
+    int item=s->observed_item>=0?s->observed_item:s->lease_active?s->lease_target:-1;
+    int released=Psyz_V2ReleaseRouteGoal(s);
+    if(outcome==1 && !released && s->observed_item>=0 && s->bot_state){
+        /* A verified stock item NBG can also stall after selector.target was
+           cleared. Pop that exact observed top only; never expire its LTG. */
+        unsigned char current[64];
+        if(Psyz_V2TopGoal(s,current) && Psyz_V2SameGoal(current,s->observed_goal) && Psyz_V2KnownItemGoal(current)==item){
+            void *imports;void (*pop)(int);int gs;
+            memcpy(&imports,(char*)qagame+0x2d8000,sizeof(imports));
+            memcpy(&gs,(char*)s->bot_state+0x1968,4);memcpy(&pop,(char*)imports+0x468,sizeof(pop));
+            if(pop){pop(gs);s->lease_releases++;}
+        }
+    }
+    if(outcome==1 && item>=64 && item<1024)s->banned[item]=now+8000;
+    if(s->jump>=0 && outcome==1)Psyz_V2JumpEnd(own,s,now,"stock_approach_stalled");
+    s->jump=-1;s->target=-1;s->tp_active=s->strafe_until=s->spin_start=s->red_lock_until=s->teleport_until=0;
+    s->walk.recovery_until=now+3000;s->walk.recovery_count++;
+    Psyz_V2WalkWatchReset(&s->walk);
+    const char *reason=outcome==2?(s->walk.reason && !strcmp(s->walk.reason,"bounded_item_wait")?"item_wait_handoff":"combat_hold_handoff"):"physical_stall_handoff";
+    Psyz_V2WalkMode(&s->walk,PSYZ_WALK_HANDBACK,now,reason);
+    fprintf(stderr,"PSYZ_V2_WALK_RECOVERY slot=%d t=%d item=%d reason=%s stock_ms=3000\n",own->s.number,now,item,s->walk.reason);
+}
+static int Psyz_V2WalkLabMovement(void){
+    if(!Psyz_V2LabEmpty())return 0;
+    cvar_t *move=Cvar_FindVar("qlx_psyzV2MoveProbe"),*spin=Cvar_FindVar("qlx_psyzV2SpinProbe");
+    cvar_t *jump=Cvar_FindVar("qlx_psyzV2JumpProbe"),*combat=Cvar_FindVar("qlx_psyzV2CombatProbe");
+    return (move && move->integer>=1 && move->integer<=3) || (spin && spin->integer==1) ||
+        (jump && jump->integer>=1 && jump->integer<=5) || (combat && combat->integer>=1 && combat->integer<=2);
+}
 static void Psyz_V2Move(gentity_t *own){
     if(!Psyz_V2Enabled() || !Psyz_IsOurBot(own) || own->s.number<0 || own->s.number>=64 || !own->client)return;
     PsyzV2State *s=&psyz_v2[own->s.number];playerState_t *ps=&own->client->ps;usercmd_t *cmd=&own->client->pers.cmd;int now=cmd->serverTime;
-    if(own->health<=0 || ps->pm_type!=0){s->jump=-1;s->target=-1;s->strafe_until=s->spin_start=s->jump_probe_active=s->tp_active=s->red_lock_until=s->damage_at=0;return;}
+    if(own->health<=0 || ps->pm_type!=0){s->jump=-1;s->target=-1;s->lease_active=0;s->strafe_until=s->spin_start=s->jump_probe_active=s->tp_active=s->red_lock_until=s->damage_at=0;
+        Psyz_V2WalkWatchReset(&s->walk);Psyz_V2WalkMode(&s->walk,PSYZ_WALK_INACTIVE,now,"dead_or_intermission");return;}
     if(now<s->last_time){memset(s,0,sizeof(*s));s->target=s->jump=-1;}
+    if(!s->walk.raw_valid || s->walk.raw_time!=now)Psyz_V2CommandBegin(own);
     int dt=s->last_time?now-s->last_time:(now<25?now:25);
     if(dt>100){Psyz_V2StrafeEnd(own,s,now,"command_gap");dt=25;}
     if(dt<0)dt=0;
@@ -433,14 +532,24 @@ static void Psyz_V2Move(gentity_t *own){
     int incoming=damaged && (s->jump<0 || s->jump_phase<3);
     if(incoming)s->damage_at=now;
     if((cmd->buttons&1) || incoming)s->combat_until=now+700;
-    if(s->last_time && Psyz_Distance(ps->origin,s->last_pos)>256 &&
+    if(now>=s->walk.recovery_until && !Psyz_V2TrainingBound(own) && s->last_time && Psyz_Distance(ps->origin,s->last_pos)>256 &&
         ps->origin[0]< -480 && ps->origin[0]> -640 && ps->origin[1]>200 && ps->origin[2]>500){
         s->teleport_until=now+4000;fprintf(stderr,"PSYZ_V2_TELEPORT_EXIT slot=%d t=%d red_priority=1\n",own->s.number,now);
         s->tp_active=1;s->tp_point=0;s->tp_since=now;s->tp_picked=0;s->tp_progress_at=s->tp_move_at=0;
     }
     s->last_time=now;s->health=own->health;s->armor=ps->stats[STAT_ARMOR];memcpy(s->last_pos,ps->origin,12);
+    Psyz_V2ObserveWalkGoal(s);
+    if(now<s->walk.recovery_until){
+        Psyz_V2WalkMode(&s->walk,PSYZ_WALK_HANDBACK,now,"stock_handoff");return;
+    }
+    if(Psyz_V2TrainingBound(own)){
+        if(s->walk.mode!=PSYZ_WALK_TRAINING){Psyz_V2ReleaseRouteGoal(s);s->jump=-1;s->target=-1;s->tp_active=s->strafe_until=s->spin_start=s->red_lock_until=0;}
+        Psyz_V2WalkWatchReset(&s->walk);Psyz_V2WalkMode(&s->walk,PSYZ_WALK_TRAINING,now,"explicit_training");return;
+    }
     Psyz_V2Probe(own,s,now);
-    if(Psyz_V2JumpMove(own,s,now) || s->jump>=0)return;
+    if(Psyz_V2JumpMove(own,s,now) || (s->jump>=0 && s->jump_phase>0)){
+        Psyz_V2WalkWatchReset(&s->walk);Psyz_V2WalkMode(&s->walk,PSYZ_WALK_RJ_EXECUTE,now,"accepted_rj");return;
+    }
     cvar_t *move_probe=Cvar_FindVar("qlx_psyzV2MoveProbe");int request=move_probe?move_probe->integer:0;
     if(!request)s->movement_probe=0;
     if(request>=1 && request<=3 && request!=s->movement_probe && Psyz_V2LabEmpty()){
@@ -458,38 +567,27 @@ static void Psyz_V2Move(gentity_t *own){
         Psyz_V2View(cmd,ps,0,0);cmd->forwardmove=127;cmd->rightmove=0;cmd->buttons=0;
         s->combat_until=0;
     }
-    if(Psyz_V2TPMove(own,s,now))return;
+    if(Psyz_V2TPMove(own,s,now)){
+        Psyz_V2WalkWatchReset(&s->walk);Psyz_V2WalkMode(&s->walk,PSYZ_WALK_TP,now,"accepted_tp");return;
+    }
     Psyz_V2RailGroundCombat(own,s,now);
     int combat=now<s->combat_until;
-    if(s->bot_state){
-        /* Nearby goals can bypass the LTG callback. Read the real botlib top
-           goal and remove only an explicitly forbidden small-item detour. */
-        void *imports;int gs;int (*top)(int,void*);unsigned char goal[64];
-        memcpy(&imports,(char*)qagame+0x2d8000,sizeof(imports));
-        memcpy(&gs,(char*)s->bot_state+0x1968,4);
-        if(imports){
-            memcpy(&top,(char*)imports+0x490,sizeof(top));
-            if(top && top(gs,goal)){
-                int id,flags;float position[3];memcpy(position,goal,12);memcpy(&id,goal+40,4);memcpy(&flags,goal+48,4);
-                if(flags==1 && id>=64 && id<1024 && g_entities[id].inuse && g_entities[id].item && g_entities[id].item->classname &&
-                    Psyz_Distance(position,g_entities[id].r.currentOrigin)<64 && Psyz_V2Minor(g_entities[id].item->classname) &&
-                    Psyz_V2Weight(&g_entities[id],own,combat)<=0){
-                    int reject=s->target<0 || !psyz_goal_known[s->target];
-                    if(!reject){memcpy(goal,psyz_goal_cache[s->target],64);
-                        if(s->tp_active && s->tp_point<PSYZ_V2_TP_COUNT)Psyz_V2PointGoal(goal,psyz_v2_tp_points[s->tp_point].p,psyz_v2_tp_points[s->tp_point].area);}
-                    Psyz_V2GoalStack(s->bot_state,goal,reject);
-                    fprintf(stderr,"PSYZ_V2_MINOR_REJECT slot=%d t=%d entity=%d combat=%d\n",own->s.number,now,id,combat);
-                }
-            }
-        }
-    }
-    if(!combat && s->target>=0 && g_entities[s->target].r.contents &&
-        Psyz_Distance(ps->origin,g_entities[s->target].r.currentOrigin)<112 &&
-        fabsf(ps->origin[2]-g_entities[s->target].r.currentOrigin[2])<40){
-        float yaw=s->look_yaw;const float *p=g_entities[s->target].r.currentOrigin;
-        Psyz_V2View(cmd,ps,0,yaw);Psyz_V2Wish(cmd,yaw,p[0]-ps->origin[0],p[1]-ps->origin[1],127);
+    int lab=Psyz_V2WalkLabMovement();
+    if(!lab){
+        int lease=Psyz_V2LeaseValid(s);
+        int commanded=cmd->forwardmove!=0 || cmd->rightmove!=0 || s->walk.raw[0]!=0 || s->walk.raw[1]!=0;
+        int expected=lease || s->observed_item>=0 || commanded || s->walk.previous_motion;
+        int waiting=0,id=s->observed_item>=0?s->observed_item:lease?s->lease_target:-1;
+        if(id>=64 && id<1024 && g_entities[id].inuse && g_entities[id].item)
+            waiting=Psyz_ItemWaitAllowed(Psyz_Distance(ps->origin,g_entities[id].r.currentOrigin),
+                ps->origin[2]-g_entities[id].r.currentOrigin[2],g_entities[id].r.contents,g_entities[id].nextthink,now);
+        Psyz_V2WalkMode(&s->walk,s->jump>=0?PSYZ_WALK_RJ_APPROACH:expected?PSYZ_WALK_NAV:PSYZ_WALK_STOCK,now,
+            s->jump>=0?"stock_rj_approach":waiting?"bounded_item_wait":combat?"stock_combat":"stock_aas");
+        int outcome=Psyz_V2WalkWatch(&s->walk,now,ps->origin,expected,combat || waiting,commanded);
+        if(outcome)Psyz_V2WalkRecover(own,s,now,outcome);
         s->strafe_until=0;return;
     }
+    Psyz_V2WalkWatchReset(&s->walk);Psyz_V2WalkMode(&s->walk,PSYZ_WALK_LAB,now,"explicit_lab_probe");
     /* A short measured corridor licenses a bounded strafe burst, never a blind
        map-wide straight run or a cosmetic spin during combat/item approach. */
     cvar_t *strafe=Cvar_FindVar("qlx_psyzV2Strafe");
@@ -548,16 +646,17 @@ static void Psyz_V2Move(gentity_t *own){
 static void Psyz_V2Spin(gentity_t *own){
     if(!Psyz_V2Enabled() || !Psyz_IsOurBot(own) || own->s.number<0 || own->s.number>=64 || !own->client)return;
     PsyzV2State *s=&psyz_v2[own->s.number];playerState_t *ps=&own->client->ps;usercmd_t *cmd=&own->client->pers.cmd;int now=cmd->serverTime;
+    if(now<s->walk.recovery_until || Psyz_V2TrainingBound(own)){s->spin_start=0;return;}
     cvar_t *on=Cvar_FindVar("qlx_psyzV2Spin"),*probe=Cvar_FindVar("qlx_psyzV2SpinProbe");
-    int forced=probe && probe->integer==1 && Psyz_V2LabEmpty();if(!forced)s->spin_probe=0;
+    int forced=probe && probe->integer==1 && Psyz_V2LabEmpty();
+    if(!forced){s->spin_probe=s->spin_start=0;return;}
     if(!on || !on->integer || own->health<=0 || ps->pm_type!=0 || (cmd->buttons&1) || now<s->combat_until || s->jump>=0){
         if(s->spin_start)fprintf(stderr,"PSYZ_V2_SPIN_END slot=%d t=%d outcome=interrupted\n",own->s.number,now);
         s->spin_start=0;return;
     }
     float speed=hypotf(ps->velocity[0],ps->velocity[1]);
     if(!s->spin_start){
-        int far=s->target<0 || Psyz_Distance(ps->origin,g_entities[s->target].r.currentOrigin)>400;
-        if(!(forced && !s->spin_probe && speed>250) && !(now>=s->spin_cooldown && speed>360 && far && s->strafe_until-now>950))return;
+        if(s->spin_probe || speed<=250)return;
         s->spin_start=now;s->spin_cooldown=now+20000;s->spin_probe=forced;
         s->spin_yaw=(cmd->angles[1]+ps->delta_angles[1])*360.f/65536.f;
         fprintf(stderr,"PSYZ_V2_SPIN_BEGIN slot=%d t=%d duration=950 source=owner_pov_template lab_probe=%d\n",own->s.number,now,forced);
@@ -589,8 +688,9 @@ static void Psyz_V2Pickup(gentity_t *item,gentity_t *own,int now){
     if(!Psyz_V2Enabled() || !Psyz_IsOurBot(own) || own->s.number<0 || own->s.number>=64)return;
     PsyzV2State *s=&psyz_v2[own->s.number];
     if(s->jump>=0 && s->target==item->s.number)s->picked_at=now;
-    if(s->tp_active && s->target==item->s.number && !strcmp(item->item->classname,"item_armor_body")){s->tp_picked=now;
+    if(s->tp_active && item->s.number==Psyz_V2Red() && !strcmp(item->item->classname,"item_armor_body")){s->tp_picked=now;
         fprintf(stderr,"PSYZ_V2_TP_PICKUP slot=%d t=%d entity=%d elapsed=%d\n",own->s.number,now,item->s.number,now-s->tp_since);}
     fprintf(stderr,"PSYZ_V2_PICKUP slot=%d t=%d entity=%d class=%s target=%d jump=%d hp=%d armor=%d\n",own->s.number,now,item->s.number,item->item->classname,s->target,s->jump,own->health,own->client->ps.stats[STAT_ARMOR]);
+    if(s->lease_active && s->lease_target==item->s.number)Psyz_V2ReleaseRouteGoal(s);
     if(s->jump<0 && s->target==item->s.number){s->target=-1;s->red_lock_until=0;}
 }

@@ -1,4 +1,33 @@
-# 12.12.2026 — weekly review and test-room readiness
+# Current runtime — walking rewrite12.12 on BIG28031
+
+Owner rejected b667 walking for jerking/stalls. A replacement walking candidate
+was installed12.12 at11:44 MSK. Mapped native:
+`bb72e64b9219d546cb2d1e66f7cb90fc024af7c746f3bfd0f204ede947d3ea7f`.
+Training ready/off, displayv2.0.8, one bot and external A2S are verified.
+Only28031 restarted;23 other engines, DB and higher-priority FF/combat/training
+policy remain preserved. A new private rollback snapshot exists.
+
+Normal locomotion and pitch/yaw now belong to stock AAS. V2 handles goal leases,
+pickup completion, bounded physical progress recovery, accepted RJ/TP and a3s
+navigation handback. Experimental banked strafe/automatic Spin no longer replace
+ordinary walking; their implementations remain for explicit empty-LAB probes.
+No aim/Elo or physics adjustment was applied. Forced flat pitch was removed
+from ordinary movement; human-like camera acceptance is not claimed.
+
+CTest19/19, Python188/188, Linux7/7 passed. Real paired110s warmup/navigation
+trials completed; candidate moved and escaped, but the original baseline10s
+stall did not reproduce, so exact blocked-case comparison is a documented gap.
+Installed60s trace:14732u physical path, longest within32u1.4s, no recovery,
+normal pitch−16.34..67.51 degrees. This is not a full human-duel verdict.
+[Report](docs/WALK_REWRITE_20261212_RU.md), [receipt](docs/training/WALK_REWRITE_20261212.json).
+
+The checkout still needs the verified full runtime overlay to build: canonical
+control lacks the whole training bridge. Use build_walk_candidate.py only; it
+preserves both real TrainingCommand calls and records the actual source hashes.
+Next: owner tests normal walking/stalls first, then pitch/strafe/RJ acceptance.
+Historical weekly and b667 records follow.
+
+# Historical12.12 weekly review and earlier test-room readiness
 
 At09:24–09:26 MSK, BIG28031 is ready with mapped Dec10 nativeb6679c0a…,
 one Psyz0r, training off/native ready and displayv2.0.8. It had stopped through
