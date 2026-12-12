@@ -1,0 +1,278 @@
+{
+  "period": {
+    "start_utc": "2026-12-06T21:00:00+00:00",
+    "start_msk": "2026-12-07T00:00:00+03:00",
+    "end_utc": "2026-12-12T06:13:24.473887+00:00",
+    "end_msk": "2026-12-12T09:13:24.473887+03:00",
+    "scope": "calendar_week_Monday_MSK_to_captured_snapshot"
+  },
+  "owner_games": 9,
+  "owner_complete": 8,
+  "owner_quits": 1,
+  "bot_wins": 3,
+  "bot_losses": 5,
+  "owner_demo_records": 9,
+  "bot_pov_records": 0,
+  "red_bot_owner": [
+    45,
+    74
+  ],
+  "mega_bot_owner": [
+    86,
+    40
+  ],
+  "yellow_bot_owner": [
+    107,
+    123
+  ],
+  "lg_hits_shots": [
+    471,
+    760
+  ],
+  "rail_udt_hits_shots": [
+    231,
+    437
+  ],
+  "rail_server_hits_shots": [
+    231,
+    436
+  ],
+  "post_movement_owner_games": 0,
+  "movement_deployed_msk": "2026-12-10T22:16:26.345068+03:00",
+  "server_rows_preserved": 293,
+  "calendar_verified_rows": 280,
+  "uncertain_start_rows": 13,
+  "bvb_room28030": {
+    "records": 265,
+    "unusable_actor_pairs": 0,
+    "native_results": {
+      "wins": 172,
+      "losses": 93
+    },
+    "opponents": {
+      "Lab_Xaero": 265
+    },
+    "recorded_seconds": 82260,
+    "weapons": {
+      "railgun": {
+        "hits": 4331,
+        "shots": 7186,
+        "accuracy_pct": 60.269969384915115
+      },
+      "lightning": {
+        "hits": 10268,
+        "shots": 17160,
+        "accuracy_pct": 59.836829836829835
+      }
+    },
+    "red_counts_available": false,
+    "scope": "28030 only; separate old BvB profile; not a current movement-fix result"
+  },
+  "owner_snapshot_review": {
+    "schema_version": 1,
+    "date_msk": "2026-12-12",
+    "selected_demos": 5,
+    "observed_owner_snapshots": 122541,
+    "confirmed_bot_pov_snapshots": 0,
+    "owner_red_pickup_events": 50,
+    "owner_red_final_stats": 50,
+    "bot_red_final_stats_only": 25,
+    "bot_red_route_or_rj_timecodes": null,
+    "bot_route_outcome": "unknown_no_bot_playerState",
+    "red_boost_candidate_windows": 18,
+    "red_boost_candidate_types": {
+      "rocketjump": 17,
+      "plasmajump": 1
+    },
+    "movement_fix_deployed_utc": "2026-12-10T19:16:26.345068+00:00",
+    "all_selected_demos_before_that_fix": true,
+    "owner_reference_examples": [
+      {
+        "actor": "nekitz0r (owner, not bot)",
+        "demo_name": "nekitz0r(POV)-vs-Psyz0r_bot-bloodrun-2026_12_10-17_02_38.dm_91",
+        "demo_sha256": "94e1b2f1bc5f632ef519ab224ac95ef910f50ae69dc056fcfe1e4ea4308cd85a",
+        "shot_match_time": "00:49.475",
+        "shot_recording_time": "00:59.400",
+        "red_match_time": "00:50.450",
+        "red_recording_time": "01:00.375",
+        "first_landing_match_time": "00:50.525",
+        "height_gain_first_landing": 128.0,
+        "self_damage_causality_verified": false
+      },
+      {
+        "actor": "nekitz0r (owner, not bot)",
+        "demo_name": "nekitz0r(POV)-vs-Psyz0r_bot-bloodrun-2026_12_10-16_51_06.dm_91",
+        "demo_sha256": "222329766ab651126dbad521ebd2e266445568aa36f335a96f5a2a571034e56c",
+        "shot_match_time": "01:59.450",
+        "shot_recording_time": "02:09.375",
+        "red_match_time": "02:00.575",
+        "red_recording_time": "02:10.500",
+        "first_landing_match_time": "02:00.475",
+        "height_gain_first_landing": 128.774,
+        "self_damage_causality_verified": false
+      }
+    ],
+    "source_demo_hashes_rechecked_after_analysis": true,
+    "note": "These are owner reference episodes; neither bot execution nor self-damage causality is established from them. 59 broad RL-shot/upward-impulse candidates are not counted as 59 verified rocket jumps."
+  },
+  "room_preparation": {
+    "host": "152.228.120.208",
+    "port": 28031,
+    "status": "room_ready",
+    "private_values_exported": false,
+    "backup": "/root/pracc-28031-availability-20261212T062353Z",
+    "readiness": {
+      "pid": 1386170,
+      "native_sha256": "b6679c0aa7c615901830bc1370e4b00123ef6d82e2f4294169c22f504349ee7a",
+      "roster": {
+        "clients": 1,
+        "humans": 0,
+        "bots": 1,
+        "psyzBots": 1,
+        "map": "bloodrun",
+        "source": "current_unix_console_status_from_new_log_offset",
+        "diagnosticTailFields": [
+          "lastmsg",
+          "address",
+          "qport",
+          "rate",
+          "steamid"
+        ],
+        "classificationDiagnostics": [
+          {
+            "addressIsBot": true,
+            "steamIdIsZero": false,
+            "pingIsZero": true,
+            "pingFieldClass": "numeric",
+            "nameMatchesExpectedPsyz": true
+          }
+        ]
+      },
+      "runtime_flags": {
+        "sv_idleExit": "0",
+        "qlx_psyzV2": "1",
+        "qlx_psyzPreAlpha": "0",
+        "qlx_psyzControlMode": "3",
+        "qlx_psyzV2Lab": "0",
+        "qlx_psyzV2JumpMask": "31",
+        "qlx_psyzV2Strafe": "1",
+        "qlx_psyzV2Spin": "1",
+        "qlx_psyzSpawnTraining": "0",
+        "qlx_psyzForfeitEnabled": "1",
+        "timelimit": "10",
+        "fraglimit": "0",
+        "g_speed": "320",
+        "g_gravity": "800"
+      },
+      "plugins": {
+        "nativeReady": true,
+        "trainingMode": false,
+        "displayVersion": "v2.0.8",
+        "nativeBuild": "F01-C+SpawnTraining-pilot"
+      }
+    },
+    "other_engines_unchanged": 21,
+    "changed_parameter": {
+      "sv_idleExit": {
+        "after": 0,
+        "reason": "prevent automatic empty-room shutdown"
+      }
+    },
+    "gameplay_parameters_changed": false,
+    "database_inode_preserved": true,
+    "checked_utc": "2026-12-12T06:24:01.214706+00:00"
+  },
+  "source_verification": {
+    "checked_utc": "2026-12-12T06:26:13.324766+00:00",
+    "runtime": {
+      "qlx_pluginsPath": "/opt/pracc-psyz/releases/movement-20261210T191536517411Z-b6679c0aa7c6-hvb28031/plugins",
+      "qlx_plugins": "match_recorder,psyz_presence,psyz_room,psyz_chat,pracc_psyz_identity,pracc_voice_events,pracc_command_voice,pracc_bot_greeting,workshop,pracc_bot_chat_voice,pracc_psyz_character_voice,pracc_psyz_forfeit,pracc_psyz_compare,pracc_psyz_training",
+      "qlx_psyzTestInstance": "1",
+      "qlx_psyzV2": "1",
+      "qlx_psyzPreAlpha": "0",
+      "qlx_psyzV2JumpMask": "31",
+      "qlx_psyzV2Lab": "0",
+      "qlx_psyzV2Strafe": "1",
+      "qlx_psyzV2Spin": "1",
+      "qlx_psyzSpawnTraining": "0",
+      "qlx_psyzForfeitEnabled": "1",
+      "sv_idleExit": "0",
+      "g_speed": "320",
+      "g_gravity": "800",
+      "timelimit": "10",
+      "fraglimit": "0",
+      "g_factory": "duel"
+    },
+    "files": {
+      "pracc_psyz_forfeit.py": {
+        "exists": true,
+        "sha256": "ea3b46f222a50052444f2dd6266fc0116e995c95f17ce58cf5757f67e316fcca",
+        "matching_local_source": [
+          "bot-ff-damage/candidate/pracc_psyz_forfeit.py"
+        ]
+      },
+      "psyz_ff_policy.py": {
+        "exists": true,
+        "sha256": "002e8104e2abb7432ba411ac0390ab1797a1f05ab842e6dabdfef60d96a0224d",
+        "matching_local_source": [
+          "bot-ff-damage/candidate/psyz_ff_policy.py"
+        ]
+      },
+      "psyz_ff_pickups.py": {
+        "exists": true,
+        "sha256": "89c44aeae4e95d4e8b39de3684f476be835e121901eab86fbb1ff39d16db0339",
+        "matching_local_source": [
+          "bot-ff-damage/candidate/psyz_ff_pickups.py"
+        ]
+      },
+      "psyz_chat.py": {
+        "exists": true,
+        "sha256": "bfbebe8e708308cb41b8aee6ffb77f30326f19580442868c5350df2c4a1dcf9a",
+        "matching_local_source": [
+          "bot-ff-damage/candidate/psyz_chat.py"
+        ]
+      },
+      "pracc_psyz_training.py": {
+        "exists": true,
+        "sha256": "5740c5e9f3b8b0cc3f366a774b0f7564c24cf0fbefdc11bb3b8fdd2deb1af4e9",
+        "matching_local_source": []
+      },
+      "psyz_training_policy.py": {
+        "exists": true,
+        "sha256": "670d49220889a4bff7a251d9bc7218bd185037f56cb33e146bfdc6839a5b88fa",
+        "matching_local_source": [
+          "bot-spawn-training/overlay/psyz_training_policy.py"
+        ]
+      },
+      "pracc_psyz_identity.py": {
+        "exists": true,
+        "sha256": "f471f7a20a3a774d42b2259a1e2216ccf1930dc89ba2977e7e6d5f5fab51fcfd",
+        "matching_local_source": []
+      },
+      "pracc_psyz_character_voice.py": {
+        "exists": true,
+        "sha256": "fecd14e69bb03a6a6b3db0948b7e1d7145400b1b4aa255b63c53209e091d79da",
+        "matching_local_source": [
+          "bot-spawn-training/overlay/pracc_psyz_character_voice.py"
+        ]
+      }
+    },
+    "private_values_exported": false
+  },
+  "metadata_transform_verification": {
+    "pracc_psyz_training.py": {
+      "transformed_sha": "5740c5e9f3b8b0cc3f366a774b0f7564c24cf0fbefdc11bb3b8fdd2deb1af4e9",
+      "live_sha": "5740c5e9f3b8b0cc3f366a774b0f7564c24cf0fbefdc11bb3b8fdd2deb1af4e9",
+      "matches": true
+    },
+    "pracc_psyz_identity.py": {
+      "transformed_sha": "f471f7a20a3a774d42b2259a1e2216ccf1930dc89ba2977e7e6d5f5fab51fcfd",
+      "live_sha": "f471f7a20a3a774d42b2259a1e2216ccf1930dc89ba2977e7e6d5f5fab51fcfd",
+      "matches": true
+    }
+  },
+  "behavior_changed": false,
+  "site_changed": false,
+  "full_visual_demo_review_performed": false,
+  "private_values_exported": false
+}

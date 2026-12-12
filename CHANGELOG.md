@@ -1,3 +1,21 @@
+# 2026-12-12 — weekly evidence and strict parameter reference
+
+Reconcile calendar-week data (Dec7 00:00 through Dec12 09:13 MSK): nine owner
+matches/eight complete plus one quit, nine matching owner demos, and separate
+265 completed BvB rounds. Exclude stale owner WARMUP from final-player identity;
+retain13 records with unknown start dates outside exact-week aggregates.
+Report Red45:74/Mega86:40 and zero owner matches after the Dec10 movement install,
+without claiming autonomous learning or visual acceptance of that patch.
+
+Publish the [weekly review](docs/WEEK_REVIEW_20261212_RU.md) and
+[complete strict-parameter card](docs/STRICT_PARAMETERS_20261212_RU.md). Correct
+the old blanket RJ6.5s wording: its phase timer is reset between stages.
+
+Recover only failed28031 after its explicit idle-exit shutdown: new private
+backup and SQLite check, sv_idleExit0, same mapped b6679c0a… native, training off
+and ready, displayv2.0.8. Preserve all21 other running engines, DB and gameplay
+parameters. 28030/28032 were not started; website and behavior source unchanged.
+
 # 2026-12-10 — bounded strafe continuity and grounded Rail combat fix
 
 Remove the 300ms side/yaw oscillation and self-cancellation of accepted strafe

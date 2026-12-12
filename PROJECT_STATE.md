@@ -1,4 +1,25 @@
-# Current runtime — Dec10 movement patch on BIG28031
+# 12.12.2026 — weekly review and test-room readiness
+
+At09:24–09:26 MSK, BIG28031 is ready with mapped Dec10 nativeb6679c0a…,
+one Psyz0r, training off/native ready and displayv2.0.8. It had stopped through
+sv_idleExit120; only this availability setting is now0 after new private backup.
+Gameplay/physics remain g_speed320/g_gravity800, Duel10/0;21 other running
+engines and the live DB are preserved. Other BOT rooms28030/28032 remain stopped.
+
+The [weekly review](docs/WEEK_REVIEW_20261212_RU.md) covers7–12 December through
+09:13 MSK: nine owner games, eight complete (bot3W/5L), one quit, nine matching
+owner POV demos. No owner match after the Dec10 movement-fix installation is
+present. Red45:74/Mega86:40 summarize the older recordings, not acceptance of
+the current patch. Separate265 complete BvB rounds are not model training.
+All293 raw server match records are retained;13 uncertain-start records are
+explicitly outside verified-calendar totals.
+
+[Strict parameters](docs/STRICT_PARAMETERS_20261212_RU.md) distinguish code,
+requirements, disabled profiles and current flag/source verification. Behavior
+code, aim, FF and site were not changed during this audit. Actual mouse/strafe/RJ
+owner acceptance of the movement patch is still pending. Historical records follow.
+
+# Dec10 movement installation record — BIG28031
 
 Installed10.12 at22:16 MSK. Native SHA
 `b6679c0aa7c615901830bc1370e4b00123ef6d82e2f4294169c22f504349ee7a`
