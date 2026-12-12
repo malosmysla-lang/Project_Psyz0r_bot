@@ -1,4 +1,23 @@
-# Current task — offline hop/RJ/Plasma review; runtime unchanged
+# Current task — first supplied owner video; one of three games
+
+One supplied1440x900/~60FPS video is matched to the completed12.12 14:51:01MSK
+BloodRun duel, owner17/bot7, Red12:1, Mega8:7.24522 snapshot all ownerPOV;
+botPOV0. Original MP4 and demo hashes are unchanged. Service rejected the1.24GB
+original due to512MiB limit; overview proxy and short high-resolution clips were
+reviewed with explicitly bounded visual sampling, without audio analysis.
+
+Three hop windows and two own RL/Red references are documented. Do not equate
+the2.5s damage-to-Red interval to flight: first landing preceded pickup by1.7s.
+Do not fit combat-contaminated495UPS or a global pitch sine as human movement.
+Landing/action times are snapshot brackets, not exact physical key timings.
+
+No controller fitting or deployment occurred. Two further games in this series
+remain; the first two are fitting material, third is held out. Current normal
+navigation still bypasses LAB-only custom strafe. User footage is excluded from
+Git. [Report](docs/OWNER_VIDEO_FIRST_GAME_20261212_RU.md),
+[receipt](docs/training/OWNER_VIDEO_FIRST_GAME_20261212.json).
+
+# Historical task — offline hop/RJ/Plasma review; runtime unchanged
 
 Owner reports that bunnyhop is still absent. The reason is verified in code:
 ordinary walking returns to stock AAS before custom-strafe; the latter is

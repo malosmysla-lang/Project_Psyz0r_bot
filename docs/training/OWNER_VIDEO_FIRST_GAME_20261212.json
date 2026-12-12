@@ -1,0 +1,279 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-12T12:20:31.149463+00:00",
+  "stage": "one_owner_video_matched_duel_analysis",
+  "games_in_this_delivery": 1,
+  "videos_in_this_delivery": 1,
+  "agreed_series_size": 3,
+  "remaining_games_in_series": 2,
+  "controller_fitted": false,
+  "runtime_changed": false,
+  "release_2_0_accepted": false,
+  "source_video": {
+    "filename": "Base Profile 2026.12.12 - 14.50.47.01.mp4",
+    "sha256": "3f95f1eb1823d525b5ba8536d54143193b0d4dbd9da9579f4af04b5d4919e431",
+    "unchanged": true,
+    "probed": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1440,
+          "height": 900,
+          "avg_frame_rate": "1682280000/28038007"
+        },
+        {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "623.066822",
+        "size": "1243544723"
+      }
+    }
+  },
+  "original_upload_error": {
+    "reason": "file_size_exceeds_service_limit",
+    "actual_bytes": 1243544723,
+    "limit_bytes": 536870912,
+    "fallback": "new overview proxy and short detail clips"
+  },
+  "overview_proxy": {
+    "sha256": "b85685d25dbcc81e36ac66952ec27fc16cf8d274b13f1b8991cb6cf7428bd377",
+    "probed": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 960,
+          "height": 600,
+          "avg_frame_rate": "15/1"
+        },
+        {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "avg_frame_rate": "0/0"
+        }
+      ],
+      "format": {
+        "duration": "623.066667",
+        "size": "171322209"
+      }
+    },
+    "video_fps": 15,
+    "use": "sparse overview only"
+  },
+  "detail_clips": [
+    {
+      "name": "red-slow-detail",
+      "source_start_seconds": 50,
+      "duration_seconds": 8,
+      "returncode": 0,
+      "bytes": 22672168,
+      "sha256": "3799d3e449d268229ab1b294be21a1f683e1a2491282830ae784a7fc6d2cf862",
+      "probed": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 1440,
+            "height": 900,
+            "avg_frame_rate": "1682280000/28038007"
+          }
+        ],
+        "format": {
+          "duration": "7.983335",
+          "size": "22672168"
+        }
+      }
+    },
+    {
+      "name": "red-fast-detail",
+      "source_start_seconds": 78,
+      "duration_seconds": 5,
+      "returncode": 0,
+      "bytes": 12864478,
+      "sha256": "5be2eebb21d5a59baca704db61d49f79d6536124c045bd0e4ed53a8ede26ddec",
+      "probed": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 1440,
+            "height": 900,
+            "avg_frame_rate": "1682280000/28038007"
+          }
+        ],
+        "format": {
+          "duration": "4.983335",
+          "size": "12864478"
+        }
+      }
+    },
+    {
+      "name": "hop-detail",
+      "source_start_seconds": 541,
+      "duration_seconds": 9,
+      "returncode": 0,
+      "bytes": 21438348,
+      "sha256": "13a36b1eb7b5272c01287505578a41cd626960a000a00800484f8c46400f2554",
+      "probed": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "index": 0,
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 1440,
+            "height": 900,
+            "avg_frame_rate": "1682280000/28038007"
+          }
+        ],
+        "format": {
+          "duration": "8.983336",
+          "size": "21438348"
+        }
+      }
+    }
+  ],
+  "visual_review": {
+    "audio_analyzed": false,
+    "continuous_full_rate_review": false,
+    "overview_source_seconds": [
+      0,
+      55.600021701,
+      111.133311632,
+      166.666666667,
+      222.266688368,
+      277.799978299,
+      333.333333333,
+      388.933355035,
+      444.466644965,
+      500,
+      555.600021701,
+      611.133311632
+    ],
+    "selected_original_frame_seconds": [
+      15
+    ],
+    "detail_source_seconds": {
+      "red_slow": [
+        51,
+        52,
+        53.7,
+        53.9,
+        54,
+        55
+      ],
+      "red_fast": [
+        78,
+        79,
+        79.2,
+        80
+      ],
+      "hop": [
+        543.3,
+        543.8,
+        545.8
+      ]
+    },
+    "display_truncation": "Some batched returned images were omitted by the tool observation limit; key missing frames were re-requested."
+  },
+  "source_demo": {
+    "sha256": "be9d0ab4907bb179bedde6e8886427ed0dee178f9ddaa094f435ca82ca0102ea",
+    "unchanged": true,
+    "snapshots": 24522,
+    "owner_pov_snapshots": 24522,
+    "bot_pov_snapshots": 0
+  },
+  "match": {
+    "start_msk": "2026-12-12T14:51:01+03:00",
+    "map": "bloodrun",
+    "completed": true,
+    "owner_score": 17,
+    "bot_score": 7,
+    "owner_red": 12,
+    "bot_red": 1,
+    "owner_mega": 8,
+    "bot_mega": 7
+  },
+  "motion": {
+    "active_samples": 23173,
+    "continuous_sample_pairs": 23145,
+    "speed_xy_p50": 344.567,
+    "speed_xy_p95": 477.415,
+    "speed_xy_p99": 528.117,
+    "yaw_rate_abs_deg_s_p50": 29.663,
+    "yaw_rate_abs_deg_s_p95": 429.785,
+    "pitch_rate_abs_deg_s_p50": 9.888,
+    "pitch_rate_abs_deg_s_p95": 87.231,
+    "raw_mouse_or_physical_keys_available": false,
+    "hop_chain_heuristic": {
+      "max_eligible_flight_ms": 1500,
+      "max_grounded_retakeoff_ms": 200,
+      "min_takeoff_vertical_velocity_exclusive": 100
+    },
+    "note": "Snapshot-sampled ground/air transitions; pads or damage can also launch a player. Chains require each observed intervening flight <=1500ms, no low-Vz ledge fall, and retakeoff <=200ms after its own landing; these are heuristics, not proof of bunnyhops. Missing landing samples can hide hops. Rates are camera angles, not mouse deltas."
+  },
+  "jump_compatible_takeoffs": 240,
+  "rapid_retakeoff_chains": 27,
+  "source_summary_sha256": "811c7e71acbf0bf2287a4e177f01c11071411e270b192eded1269d4c61d0afdd",
+  "hop_reference_sha256": "0b489d5a88d72bab2366310fc194e1e81a9ea6bad0eb4aeb0a00871b6a616e68",
+  "red_candidates": [
+    {
+      "damage_match_ms": 36600,
+      "pickup_match_ms": 39100,
+      "delta_ms": 2500,
+      "height_gain_units": 86.208,
+      "first_grounded_match_ms": 37400,
+      "grounded_to_pickup_ms": 1700,
+      "grounded_snapshot_count_between_damage_and_pickup": 69,
+      "self_damage_causality_verified": false
+    },
+    {
+      "damage_match_ms": 63200,
+      "pickup_match_ms": 64400,
+      "delta_ms": 1200,
+      "height_gain_units": 125.501,
+      "grounded_snapshot_count_between_damage_and_pickup": 0,
+      "self_damage_causality_verified": false
+    }
+  ],
+  "timeline_alignment": {
+    "video_seconds_approximately_match_seconds_plus": 14.85,
+    "precision_claim": "navigation offset only; at least0.1-0.2s uncertainty, not per-usercmd sync"
+  },
+  "validation": {
+    "original_video_sha_before_after": "match",
+    "original_demo_sha_before_after": "match",
+    "own_red_events_vs_statistics": "12 == 12",
+    "metadata_pov_client": "owner only",
+    "details_full_duration_present": true,
+    "runtime_build_or_tests_required": false
+  },
+  "limitations": [
+    "Only one game of the agreed three is delivered.",
+    "Combat shots and damage contaminate some speed gains;495UPS is not an isolated free-acceleration target.",
+    "Grounded-to-air samples bracket the action, not exact physical keys or a25ms timer rule.",
+    "Owner video and POV do not establish bot command traces.",
+    "No independent attacker/victim event confirms self-damage.",
+    "This intake does not fit, install or accept a movement controller."
+  ]
+}

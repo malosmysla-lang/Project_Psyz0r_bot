@@ -1,3 +1,16 @@
+# 2026-12-12 — first owner video and matched duel movement references
+
+Match one supplied10m23s video to one completed owner/Psyz0r duel, not three.
+Verify unchanged original hashes; use a smaller proxy after the video service's
+512MiB upload refusal, plus original-resolution detail clips. Recover three
+hop-reference windows, both camera axes and two own RL/Red chains. Separate
+1.7s of grounded positioning before the first Red from flight duration; retain
+combat-damage caveats rather than treating495UPS as free acceleration.
+
+Publish sanitized evidence and the [first-game report](docs/OWNER_VIDEO_FIRST_GAME_20261212_RU.md).
+Keep owner footage out of Git. No controller fitting, runtime restart or gameplay
+changes; two further games and separate bot POV/trace remain pending.
+
 # 2026-12-12 — offline Red-chain reanalysis and three-game movement capture
 
 Re-mine2313 deduplicated Red windows from259 demos, preserving fast<2s and

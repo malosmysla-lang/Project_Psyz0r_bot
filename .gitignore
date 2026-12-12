@@ -9,6 +9,10 @@ __pycache__/
 /tools/udt/
 *.pk3
 *.dm_*
+# Local owner training footage, never public source artifacts.
+*.mp4
+*.mkv
+*.webm
 .env
 .env.*
 *.pem
